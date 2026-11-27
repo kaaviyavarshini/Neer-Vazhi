@@ -222,6 +222,8 @@ This runs `web/test/pooling.test.mjs`, which checks the heap, Priority-Flood and
 | Terrain heights (DEM) | **Copernicus GLO-30**, distributed by **OpenTopography** | Copernicus licence (free to the general public; see the [dataset page](https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.032021.4326.1)) | © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Cite: *European Space Agency (2024). Copernicus Global Digital Elevation Model. Distributed by OpenTopography.* <https://doi.org/10.5069/G9028PQB> |
 | Roads, localities, marsh outline | **OpenStreetMap**, fetched via the Overpass API | [Open Database Licence (ODbL)](https://www.openstreetmap.org/copyright) | "© OpenStreetMap contributors" (or "OpenStreetMap" linking to <https://www.openstreetmap.org/copyright>); see the [attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines). `roads.json`, `labels.json` and `marsh.json` contain data derived from OSM, so the ODbL attribution and share-alike terms apply to them. |
 | Historical rain | **Open-Meteo** historical weather API (ERA5 / ERA5-Land reanalysis) | [CC BY 4.0](https://open-meteo.com/en/terms). The free API is for non-commercial use. | Credit Open-Meteo and cite: *Zippenfenig, P. (2023). Open-Meteo.com Weather API.* <https://doi.org/10.5281/ZENODO.7970649>. Open-Meteo's published acknowledgement for the Copernicus data: "Generated using Copernicus Climate Change Service information 2022." See the [historical API page](https://open-meteo.com/en/docs/historical-weather-api). |
+| Live rain radar | **RainViewer** | Free for personal and educational use only | "Weather data by RainViewer", linking to <https://www.rainviewer.com/> |
+| Street View panel | **Google Maps JavaScript API** | Google Maps Platform terms (billed; enable the API and billing for your key) | Google logo and credits shown by the panorama |
 | Fallback map imagery | **Esri World Imagery** | Esri terms | Shown only when Google tiles are unavailable. The credit text comes from the service and is displayed by Cesium. |
 
 **Libraries and fonts:** [CesiumJS](https://github.com/CesiumGS/cesium) 1.117 (Apache-2.0), [Three.js](https://threejs.org/) r160 (MIT), and the Oswald and Fira Code fonts from Google Fonts (SIL Open Font Licence). All are loaded from CDNs, pinned to those versions.
@@ -268,6 +270,10 @@ Neer-Vazhi/
 │   │   └── dem.json          #   legacy, only read by the unused elevation-layer.js
 │   ├── js/
 │   │   ├── boot-guard.js     # shows load/runtime errors on screen
+│   │   ├── shell.js          # gestures, layer buttons, shareable URL
+│   │   ├── search.js         # place and road search over the local OSM data
+│   │   ├── radar.js          # RainViewer radar overlay and timeline
+│   │   ├── streetview.js     # Street View side panel / bottom sheet
 │   │   ├── config.js         # GOOGLE_MAPS_KEY (generated, git-ignored)
 │   │   ├── main.js           # panel, REPLAY timeline, orchestration
 │   │   ├── viewer.js         # Cesium viewer, Google tiles, satellite fallback

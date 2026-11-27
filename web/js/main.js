@@ -49,6 +49,7 @@ import {
   showPooling,
   hidePooling,
 } from './pooling.js';
+import { initShell } from './shell.js';
 import { initValidation, refreshValidation, toggleValidation } from './validation.js';
 import {
   initRoads,
@@ -597,7 +598,9 @@ function setupRainControls() {
     slider.addEventListener('input', () => {
       currentRainfallMm = parseFloat(slider.value);
       if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
-
+    });
+    // Rebuilding the flood layers is expensive, so do it on release ('change'), not while dragging.
+    slider.addEventListener('change', () => {
       clearTimeout(updateDebounceTimer);
       updateDebounceTimer = setTimeout(async () => {
         if (viewer) {
@@ -724,7 +727,10 @@ async function initScene() {
     };
     document.getElementById('btn-zoom-in')?.addEventListener('click', () => zoomBy(1));
     document.getElementById('btn-zoom-out')?.addEventListener('click', () => zoomBy(-1));
+    // Don't hijack typing, the Street View panel, or browser zoom shortcuts.
+    const typing = (e) => e.ctrlKey || e.metaKey || e.target.closest?.('input, select, textarea, #sv-panel');
     window.addEventListener('keydown', (e) => {
+      if (typing(e)) return;
       if (e.key === '+' || e.key === '=') zoomBy(1);
       else if (e.key === '-' || e.key === '_') zoomBy(-1);
     });
@@ -744,6 +750,7 @@ async function initScene() {
 
     // 5. Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (typing(e)) return;
       if (e.code === 'Escape') {
         skipToEnd();
       } else if (e.code === 'KeyT' && !e.repeat) {
@@ -782,6 +789,7 @@ async function initScene() {
       duration: 1.5,
       easingFunction: Cesium.EasingFunction.QUADRATIC_IN_OUT,
     });
+    initShell(viewer); // after the layer handlers and opening flight
     if (window.__bootReady) window.__bootReady(); // loading finished: stand the watchdog down
   } catch (err) {
     console.error('Failed to initialize 3D scene:', err);
@@ -980,12 +988,12 @@ function setupTimestepControls() {
     btnMode.addEventListener('click', () => {
       if (simMode === 'static') {
         simMode = 'timestep';
-        btnMode.textContent = 'MODE: TIME-STEP';
+        btnMode.textContent = 'Mode: Time-step';
         btnMode.classList.add('active');
         if (tsPanel) tsPanel.hidden = false;
       } else {
         simMode = 'static';
-        btnMode.textContent = 'MODE: STATIC';
+        btnMode.textContent = 'Mode: Static';
         btnMode.classList.remove('active');
         if (tsPanel) tsPanel.hidden = true;
         stopPlay();

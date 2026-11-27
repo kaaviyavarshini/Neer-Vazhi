@@ -38,6 +38,8 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 |---|---|---|---|
 | **Google Photorealistic 3D Tiles** (Map Tiles API) | `https://tile.googleapis.com/v1/3dtiles/root.json` (needs `GOOGLE_MAPS_KEY`) | [Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies) | Visual backdrop only. Google's terms forbid pre-fetching, storing, bulk-downloading or deriving data from the tiles, so **no model input may come from them**. The Google Maps logo must stay visible. |
 | **Esri World Imagery** | `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer` | *Esri terms — not yet checked; verify before wider use* | Fallback backdrop shown only when the Google tiles are unavailable. |
+| **RainViewer radar** (added 2026-11-28) | `https://api.rainviewer.com/public/weather-maps.json`, tiles on `tilecache.rainviewer.com` | Free for personal and educational use only, no service guarantee; credit "Weather data by [RainViewer](https://www.rainviewer.com/)" required | Live rain radar, past 2 hours, zoom 7 (coarse). Colours: [RainViewer colour table](https://www.rainviewer.com/files/rainviewer_api_colors_table.csv). **Display only, never a model input.** |
+| **Google Street View** (Maps JavaScript API, added 2026-11-28) | `https://maps.googleapis.com/maps/api/js` (needs `GOOGLE_MAPS_KEY`) | Google Maps Platform terms; billed | Panorama side panel only. Google's logo and credits must stay visible. **No model input may come from it.** |
 | CesiumJS 1.117, Three.js r160, Oswald and Fira Code fonts | jsDelivr / Google Fonts CDNs | Apache-2.0 / MIT / SIL OFL | Code and fonts, not data. |
 
 ---

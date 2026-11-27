@@ -842,6 +842,12 @@
     });
     const panel = document.getElementById('story-panel');
     const panelToggle = document.getElementById('panel-toggle');
+    // Phones: start collapsed so the panel doesn't cover half the map.
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      panel.classList.add('collapsed');
+      panelToggle.setAttribute('aria-expanded', 'false');
+      panelToggle.setAttribute('aria-label', 'Expand story panel');
+    }
     panelToggle.addEventListener('click', () => {
       const collapsed = panel.classList.toggle('collapsed');
       panelToggle.setAttribute('aria-expanded', String(!collapsed));

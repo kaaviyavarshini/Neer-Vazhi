@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Interactive 3D visualisation of where rainwater pools along OMR and Pallikaranai, Chennai. A visualisation, not an engineering flood model." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='9' r='5' fill='%2300e5ff'/%3E%3C/svg%3E" />
   <title>OMR Floods — Google Photorealistic 3D</title>
@@ -18,9 +18,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/cesium@1.117.0/Build/Cesium/Cesium.js"></script>
 
   <!-- Fonts: <link> (not CSS @import) so they don't block first render -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://tile.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#05090c" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Noto+Serif+Tamil:wght@500&display=swap" rel="stylesheet" />
 
   <!-- Custom styles -->
   <link rel="stylesheet" href="css/style.css" />
@@ -30,114 +33,159 @@
   <!-- Cesium 3D Viewport -->
   <div id="cesiumContainer"></div>
 
-  <!-- Top-Left Title Overlay -->
+  <a class="skip-link" href="#place-search">Skip to place search</a>
+  <main>
+  <div class="left-col">
   <header class="header-overlay">
     <div class="header-top-row">
-      <h1 class="header-title">OMR + Pallikaranai</h1>
-      <a href="story.html" class="nav-story-link" title="Open Keyless Three.js Scene">STORY VIEW &rarr;</a>
+      <h1 class="header-title" translate="no">Neer Vazhi <span lang="ta">நீர் வழி</span></h1>
+      <a href="story.html" class="nav-story-link">Story view</a>
     </div>
-    <div class="header-subtitle">OMR &amp; Pallikaranai Marsh · Google Photorealistic 3D + rain model</div>
+    <div class="search" role="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input id="place-search" name="place" type="search" role="combobox" autocomplete="off" spellcheck="false"
+             aria-label="Search places and roads in the study area" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list"
+             placeholder="Find a place or road…" />
+    </div>
+    <ul id="search-results" class="search-results" role="listbox" aria-label="Matching places" hidden></ul>
+    <p id="search-status" class="sr-only" role="status"></p>
   </header>
 
-  <!-- Top-Right Inspector & Control Panel -->
+  <!-- Reading + rain controls (left column) -->
   <aside id="inspector-panel" class="inspector-overlay" aria-label="Rain and Flood Controls">
-    <!-- Header / Live Stats -->
     <div class="panel-section stats-section">
-      <div class="stat-value" id="stat-road-km">0.00 km</div>
-      <div class="stat-label">of road under more than 15 cm of water</div>
+      <div class="panel-head">
+        <h2 class="panel-label">Flood reading</h2>
+        <button id="panel-collapse" class="icon-btn" type="button" aria-expanded="true" aria-controls="panel-rest" aria-label="Collapse controls"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+      </div>
+      <div class="stat-value" id="stat-road-km" aria-live="polite">0.00 km</div>
+      <div class="stat-label">of road under more than 15&nbsp;cm of water in the model</div>
+      <p class="disclaimer">Visualisation, not an engineering flood model.</p>
     </div>
 
-    <!-- Reality-check score card (VALIDATE button) -->
+    <div id="panel-rest" class="panel-rest">
     <div class="panel-section validation-section" id="validation-card" hidden aria-live="polite"></div>
 
-    <!-- Rain Control Section -->
     <div class="panel-section rain-section">
       <div class="control-row">
-        <label for="rain-preset-select" class="panel-label">RAIN EVENT</label>
+        <label for="rain-preset-select" class="panel-label">Rain event</label>
         <select id="rain-preset-select" class="panel-select"></select>
       </div>
 
       <div class="control-row slider-row">
         <div class="slider-header">
-          <label for="rain-slider" class="panel-label">RAINFALL</label>
+          <label for="rain-slider" class="panel-label">Rainfall</label>
           <span id="rain-slider-val" class="slider-value">150 mm</span>
         </div>
         <input type="range" id="rain-slider" class="panel-range" min="0" max="500" value="150" step="5" />
       </div>
 
-      <!-- Hourly Rain Chart with Playhead -->
       <div class="chart-container">
         <div class="chart-header">
-          <span class="chart-title">HOURLY RAIN</span>
+          <span class="chart-title">Hourly rain</span>
           <span id="chart-peak-info" class="chart-subtitle">Peak: --</span>
         </div>
         <canvas id="rain-chart" width="260" height="44" role="img" aria-label="Hourly rainfall chart for the selected rain event"></canvas>
       </div>
     </div>
 
-    <!-- Flood Depth Legend -->
     <div class="panel-section legend-section">
-      <div class="legend-header">
-        <span class="panel-label">FLOOD DEPTH</span>
-      </div>
-      <div class="legend-items">
-        <div class="legend-item"><span class="legend-swatch" style="background:#ffeb3b;"></span> 15–30cm</div>
-        <div class="legend-item"><span class="legend-swatch" style="background:#ff9800;"></span> 30–60cm</div>
-        <div class="legend-item"><span class="legend-swatch" style="background:#f44336;"></span> &gt;60cm</div>
-      </div>
+      <div class="legend-header"><span class="panel-label">Flood depth</span></div>
       <div class="legend-gradient-bar"></div>
-      <div class="legend-labels">
-        <span>5 cm</span>
-        <span>50 cm</span>
-        <span>&gt;1 m</span>
+      <div class="legend-items">
+        <div class="legend-item"><span class="legend-swatch" style="background:#ffeb3b;"></span>15–30&nbsp;cm</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#ff9800;"></span>30–60&nbsp;cm</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#f44336;"></span>&gt;60&nbsp;cm</div>
       </div>
     </div>
 
-    <!-- Time-Step Simulation Controls -->
     <div class="panel-section timestep-section" id="ts-panel" hidden>
-      <div class="control-row">
-        <span class="panel-label">TIME-STEP SIMULATION</span>
-        <span id="ts-status" class="chart-subtitle" style="color: #64b5f6;">Ready</span>
+      <div class="slider-header">
+        <span class="panel-label">Time-step simulation</span>
+        <span id="ts-status" class="chart-subtitle">Ready</span>
       </div>
-      <div class="control-row" style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
-        <button id="ts-run" class="control-btn" type="button" style="padding: 4px 10px; font-size: 11px;">RE-SIMULATE</button>
-        <button id="ts-play" class="control-btn" type="button" style="padding: 4px 12px; font-size: 13px;" title="Play / Pause">▶</button>
-        <span id="ts-hour-label" class="slider-value" style="font-size: 12px; color: #fff;">Hour 0 / 0</span>
+      <div class="ts-row">
+        <button id="ts-run" class="mini-btn" type="button">Re-simulate</button>
+        <button id="ts-play" class="mini-btn mini-btn--icon" type="button" title="Play / Pause" aria-label="Play / Pause">▶</button>
+        <span id="ts-hour-label" class="slider-value">Hour 0 / 0</span>
       </div>
-      <div class="control-row slider-row" style="margin-top: 6px;">
-        <input type="range" id="ts-slider" class="panel-range" min="0" max="0" value="0" step="1" />
-      </div>
-      <div class="control-row" style="margin-top: 8px; display: flex; align-items: center; gap: 6px;">
-        <label style="font-size: 11px; color: #cfd8dc; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-          <input type="checkbox" id="ts-marsh-full" style="accent-color: #00e5ff; cursor: pointer;" />
-          <span>Marsh Full (Block Okkiyam Outlet)</span>
-        </label>
-      </div>
+      <input type="range" id="ts-slider" class="panel-range" min="0" max="0" value="0" step="1" />
+      <label class="check-row">
+        <input type="checkbox" id="ts-marsh-full" />
+        <span>Marsh full (block Okkiyam outlet)</span>
+      </label>
+    </div>
+    <div class="panel-section action-section">
+      <button id="btn-replay" class="control-btn" type="button">Replay tour</button>
+      <button id="btn-mode-toggle" class="control-btn" type="button" title="Switch between the static and time-stepping models">Mode: Static</button>
+    </div>
     </div>
   </aside>
+  </div>
 
-  <!-- Centred Cinematic Caption Overlay -->
+  <!-- Layers (top right) -->
+  <section class="layers-panel" aria-labelledby="layers-title">
+    <h2 id="layers-title" class="panel-label">Layers</h2>
+    <button id="btn-radar" class="layer-btn" type="button" aria-pressed="false">Rain radar</button>
+    <button id="btn-collects" class="layer-btn active" type="button" aria-pressed="true" title="Modelled surface water (W)">Flood water</button>
+    <button id="btn-roads" class="layer-btn active" type="button" aria-pressed="true" title="Modelled flooded roads (P)">Flooded roads</button>
+    <button id="btn-validate" class="layer-btn" type="button" aria-pressed="false" title="Known waterlogging spots and the model score">Known spots</button>
+    <button id="btn-streetview" class="layer-btn" type="button" aria-pressed="false">Street View</button>
+  </section>
+
+  <!-- Radar timeline + intensity legend -->
+  <section id="radar-bar" class="radar-bar" aria-label="Live rain radar" hidden>
+    <div class="radar-row">
+      <button id="radar-play" class="mini-btn mini-btn--icon" type="button" aria-label="Play radar loop"><svg class="i-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z"/></svg><svg class="i-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+      <input type="range" id="radar-slider" class="panel-range" min="0" max="0" value="0" step="1" aria-label="Radar frame time" />
+      <output id="radar-time" class="slider-value" for="radar-slider">--:--</output>
+    </div>
+    <div class="radar-scale" role="img" aria-label="Rain intensity colour scale, light to extreme"></div>
+    <div class="radar-ticks" aria-hidden="true"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span></div>
+    <p id="radar-status" class="radar-note" role="status">Loading radar…</p>
+    <p class="radar-note">Live radar, past 2&nbsp;hours, coarse. Not the simulated rain event.
+      <a href="https://www.rainviewer.com/" target="_blank" rel="noopener" translate="no">Weather data by RainViewer</a></p>
+  </section>
+
+  <!-- Street View: side panel, bottom sheet on small screens -->
+  <aside id="sv-panel" class="sv-panel" aria-label="Street View" hidden>
+    <div id="sv-resize" class="sv-resize" role="separator" tabindex="0" aria-label="Resize Street View panel" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30"></div>
+    <div class="sv-head">
+      <h2 class="panel-label">Street View</h2>
+      <button id="sv-close" class="icon-btn" type="button" aria-label="Close Street View"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+    <p id="sv-status" class="sv-status" role="status">Tap the map to choose a street.</p>
+    <div id="sv-pano" class="sv-pano"></div>
+  </aside>
+
   <div id="timeline-caption" class="caption-overlay" aria-live="polite"></div>
 
-  <!-- Zoom buttons -->
   <div class="zoom-controls" role="group" aria-label="Map zoom">
     <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
     <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
   </div>
+  </main>
 
-  <!-- Bottom-Left Action Controls -->
-  <nav class="controls-overlay" aria-label="Scene Controls">
-    <button id="btn-collects" class="control-btn active" type="button" title="Toggle Surface Water Layer">COLLECTS</button>
-    <button id="btn-roads" class="control-btn active" type="button" title="Toggle Flooded Roads Layer">ROADS</button>
-    <button id="btn-validate" class="control-btn" type="button" title="Show known waterlogging spots and score the model against them">VALIDATE</button>
-    <button id="btn-replay" class="control-btn" type="button" title="Refly Camera to Study Area">REPLAY</button>
-    <button id="btn-mode-toggle" class="control-btn" type="button" title="Switch between static Priority-Flood and time-stepping model">MODE: STATIC</button>
-  </nav>
-
-  <!-- Bottom-Right Disclaimer -->
-  <aside class="disclaimer-overlay">
-    Visualisation, not an engineering flood model
-  </aside>
+  <script>
+    // UI-only helpers: slider fill, panel collapse. Independent of main.js.
+    (function () {
+      var r = document.getElementById('rain-slider'), v = document.getElementById('rain-slider-val');
+      function fill(el) { var p = (el.value - el.min) / ((el.max - el.min) || 1) * 100; el.style.setProperty('--p', p + '%'); }
+      ['rain-slider', 'ts-slider'].forEach(function (id) {
+        var el = document.getElementById(id); if (!el) return;
+        fill(el); el.addEventListener('input', function () { fill(el); });
+        new MutationObserver(function () { fill(el); }).observe(el, { attributes: true, attributeFilter: ['max', 'min', 'value'] });
+      });
+      if (r && v) new MutationObserver(function () { fill(r); }).observe(v, { childList: true, characterData: true, subtree: true });
+      var btn = document.getElementById('panel-collapse'), panel = document.getElementById('inspector-panel');
+      if (window.matchMedia('(max-width: 720px)').matches) { panel.classList.add('collapsed'); btn.setAttribute('aria-expanded', 'false'); }
+      btn.addEventListener('click', function () {
+        var c = panel.classList.toggle('collapsed');
+        btn.setAttribute('aria-expanded', String(!c));
+        btn.setAttribute('aria-label', c ? 'Expand controls' : 'Collapse controls');
+      });
+    })();
+  </script>
 
   <!-- ES Module Entry Point -->
   <script type="module" src="js/main.js"></script>
