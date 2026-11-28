@@ -6,6 +6,9 @@
 import { initSearch } from './search.js';
 import { initRadar } from './radar.js';
 import { initStreetView } from './streetview.js';
+import { initPlaceSigns } from './place-signs.js';
+import { initSpotCard } from './spot-card.js';
+import { initConnections } from './connections.js';
 
 /** All gestures go to the map: wheel, pinch, and trackpad pinch (arrives as Ctrl+wheel). */
 function setupGestures(viewer) {
@@ -28,7 +31,7 @@ function syncPressed() {
   }
 }
 
-const LAYERS = { radar: 'btn-radar', water: 'btn-collects', roads: 'btn-roads', spots: 'btn-validate', street: 'btn-streetview' };
+const LAYERS = { radar: 'btn-radar', water: 'btn-collects', roads: 'btn-roads', signs: 'btn-places', spots: 'btn-validate', street: 'btn-streetview' };
 
 /** Layers and chosen place live in the URL, so a view can be shared or reloaded. */
 function syncUrl() {
@@ -56,6 +59,9 @@ export function initShell(viewer) {
   syncPressed();
   initRadar(viewer);
   initStreetView(viewer);
+  initConnections(viewer); // before the signs, so it hears their rain status
+  initPlaceSigns(viewer);
+  initSpotCard(viewer);
   syncUrl(); // every layer button now has its handler
   initSearch(viewer); // after syncUrl so a ?place= link is recorded
 }

@@ -331,7 +331,7 @@ function renderDrapedLayers(depth, onStatsUpdate = null) {
  * removes terrain slab, keeps water layer, and renders draped flood features.
  */
 export async function showRealMapScene({
-  rainfallMm = 150,
+  rainfallMm = 0,
   runoffCoeff = 0.8,
   onStatsUpdate = null,
 } = {}) {
@@ -382,7 +382,7 @@ export async function showRealMapScene({
  * without transitioning the camera. Executes in <100ms.
  */
 export async function updateRainfall({
-  rainfallMm = 150,
+  rainfallMm = 0,
   runoffCoeff = 0.8,
   onStatsUpdate = null,
 } = {}) {

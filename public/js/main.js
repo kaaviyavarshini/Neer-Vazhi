@@ -49,6 +49,7 @@ import {
   showPooling,
   hidePooling,
 } from './pooling.js';
+import { initShell } from './shell.js';
 import { initValidation, refreshValidation, toggleValidation } from './validation.js';
 import {
   initRoads,
@@ -69,7 +70,7 @@ let activeOutlineEntity = null;
 // Rain presets & simulation state
 let rainPresets = {};
 let currentPresetKey = 'michaung_2023';
-let currentRainfallMm = 150;
+let currentRainfallMm = 0; // set from data/rain.json (real events only)
 let runoffCoeff = 0.8;
 let updateDebounceTimer = null;
 
@@ -597,7 +598,9 @@ function setupRainControls() {
     slider.addEventListener('input', () => {
       currentRainfallMm = parseFloat(slider.value);
       if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
-
+    });
+    // Rebuilding the flood layers is expensive, so do it on release ('change'), not while dragging.
+    slider.addEventListener('change', () => {
       clearTimeout(updateDebounceTimer);
       updateDebounceTimer = setTimeout(async () => {
         if (viewer) {
@@ -659,7 +662,7 @@ async function initScene() {
       currentRainfallMm = Math.round(firstP.total_mm);
     }
   } else {
-    currentRainfallMm = areaConfig.rainfall_mm ?? 150;
+    currentRainfallMm = 0; // no rain data: show none rather than invent a figure
   }
   runoffCoeff = areaConfig.runoffCoeff ?? areaConfig.runoff_coeff ?? 0.8; // area.json uses camelCase
 
@@ -716,6 +719,22 @@ async function initScene() {
       });
     }
 
+    // Zoom +/-: move the camera a fraction of its current height so steps feel the same at any distance
+    const zoomBy = (dir) => {
+      const h = viewer.camera.positionCartographic.height;
+      const step = Math.max(h * 0.3, 20); // metres
+      if (dir > 0) viewer.camera.zoomIn(step); else viewer.camera.zoomOut(step);
+    };
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => zoomBy(1));
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => zoomBy(-1));
+    // Don't hijack typing, the Street View panel, or browser zoom shortcuts.
+    const typing = (e) => e.ctrlKey || e.metaKey || e.target.closest?.('input, select, textarea, #sv-panel, #spot-card, #status-panel');
+    window.addEventListener('keydown', (e) => {
+      if (typing(e)) return;
+      if (e.key === '+' || e.key === '=') zoomBy(1);
+      else if (e.key === '-' || e.key === '_') zoomBy(-1);
+    });
+
     const btnValidate = document.getElementById('btn-validate');
     if (btnValidate) {
       btnValidate.addEventListener('click', () => {
@@ -731,6 +750,7 @@ async function initScene() {
 
     // 5. Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (typing(e)) return;
       if (e.code === 'Escape') {
         skipToEnd();
       } else if (e.code === 'KeyT' && !e.repeat) {
@@ -769,6 +789,7 @@ async function initScene() {
       duration: 1.5,
       easingFunction: Cesium.EasingFunction.QUADRATIC_IN_OUT,
     });
+    initShell(viewer); // after the layer handlers and opening flight
     if (window.__bootReady) window.__bootReady(); // loading finished: stand the watchdog down
   } catch (err) {
     console.error('Failed to initialize 3D scene:', err);
@@ -967,12 +988,12 @@ function setupTimestepControls() {
     btnMode.addEventListener('click', () => {
       if (simMode === 'static') {
         simMode = 'timestep';
-        btnMode.textContent = 'MODE: TIME-STEP';
+        btnMode.textContent = 'Mode: Time-step';
         btnMode.classList.add('active');
         if (tsPanel) tsPanel.hidden = false;
       } else {
         simMode = 'static';
-        btnMode.textContent = 'MODE: STATIC';
+        btnMode.textContent = 'Mode: Static';
         btnMode.classList.remove('active');
         if (tsPanel) tsPanel.hidden = true;
         stopPlay();

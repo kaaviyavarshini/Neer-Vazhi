@@ -26,33 +26,5 @@
       "roadKm": "71.83",
       "peak": "3.84"
     }
-  },
-  "heavy_day": {
-    "totalMm": 200,
-    "hours": 24,
-    "static": {
-      "wet": 17926,
-      "roadKm": "57.81",
-      "peak": "11.86"
-    },
-    "flow": {
-      "wet": 43217,
-      "roadKm": "107.19",
-      "peak": "4.46"
-    }
-  },
-  "gauge_440": {
-    "totalMm": 440,
-    "hours": 36,
-    "static": {
-      "wet": 24160,
-      "roadKm": "76.83",
-      "peak": "12.26"
-    },
-    "flow": {
-      "wet": 54214,
-      "roadKm": "177.05",
-      "peak": "7.99"
-    }
   }
 }

@@ -70,7 +70,7 @@ let activeOutlineEntity = null;
 // Rain presets & simulation state
 let rainPresets = {};
 let currentPresetKey = 'michaung_2023';
-let currentRainfallMm = 150;
+let currentRainfallMm = 0; // set from data/rain.json (real events only)
 let runoffCoeff = 0.8;
 let updateDebounceTimer = null;
 
@@ -662,7 +662,7 @@ async function initScene() {
       currentRainfallMm = Math.round(firstP.total_mm);
     }
   } else {
-    currentRainfallMm = areaConfig.rainfall_mm ?? 150;
+    currentRainfallMm = 0; // no rain data: show none rather than invent a figure
   }
   runoffCoeff = areaConfig.runoffCoeff ?? areaConfig.runoff_coeff ?? 0.8; // area.json uses camelCase
 
@@ -728,7 +728,7 @@ async function initScene() {
     document.getElementById('btn-zoom-in')?.addEventListener('click', () => zoomBy(1));
     document.getElementById('btn-zoom-out')?.addEventListener('click', () => zoomBy(-1));
     // Don't hijack typing, the Street View panel, or browser zoom shortcuts.
-    const typing = (e) => e.ctrlKey || e.metaKey || e.target.closest?.('input, select, textarea, #sv-panel');
+    const typing = (e) => e.ctrlKey || e.metaKey || e.target.closest?.('input, select, textarea, #sv-panel, #spot-card, #status-panel');
     window.addEventListener('keydown', (e) => {
       if (typing(e)) return;
       if (e.key === '+' || e.key === '=') zoomBy(1);

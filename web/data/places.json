@@ -1,0 +1,142 @@
+[
+ {
+  "label": "OMR",
+  "sub": "Tidel Park",
+  "kind": "road",
+  "ta": "டைடல் பார்க்",
+  "about": "Rajiv Gandhi IT Expressway",
+  "osm": "node/1183430763",
+  "lon": 80.25104,
+  "lat": 12.989
+ },
+ {
+  "label": "OMR",
+  "sub": "Thoraipakkam",
+  "kind": "road",
+  "ta": "துறைப்பாக்கம்",
+  "about": "Rajiv Gandhi Salai",
+  "osm": "node/257439176",
+  "lon": 80.24098,
+  "lat": 12.94993
+ },
+ {
+  "label": "OMR",
+  "sub": "Sholinganallur",
+  "kind": "road",
+  "ta": "சோழிங்கநல்லூர்",
+  "about": "Rajiv Gandhi Salai",
+  "osm": "node/256197959",
+  "lon": 80.22783,
+  "lat": 12.89827
+ },
+ {
+  "label": "GST Road",
+  "sub": "Chromepet",
+  "kind": "road",
+  "ta": "குரோம்பேட்டை",
+  "about": "Grand Southern Trunk Road",
+  "osm": "node/256197927",
+  "lon": 80.13732,
+  "lat": 12.94752
+ },
+ {
+  "label": "Pallavaram",
+  "sub": null,
+  "kind": "area",
+  "ta": "பல்லாவரம்",
+  "about": "Pallavaram",
+  "osm": "node/256197928",
+  "lon": 80.14512,
+  "lat": 12.96547
+ },
+ {
+  "label": "Airport",
+  "sub": null,
+  "kind": "area",
+  "ta": "சென்னை பன்னாட்டு வானூர்தி நிலையம்",
+  "about": "Chennai International Airport",
+  "osm": "way/23633604",
+  "lon": 80.1673,
+  "lat": 12.99337
+ },
+ {
+  "label": "Tambaram",
+  "sub": null,
+  "kind": "area",
+  "ta": "தாம்பரம்",
+  "about": "Tambaram",
+  "osm": "node/256196848",
+  "lon": 80.11505,
+  "lat": 12.92453
+ },
+ {
+  "label": "Velachery",
+  "sub": null,
+  "kind": "area",
+  "ta": "வேளச்சேரி",
+  "about": "Velachery",
+  "osm": "node/14306417136",
+  "lon": 80.22092,
+  "lat": 12.97726
+ },
+ {
+  "label": "Pallikaranai",
+  "sub": null,
+  "kind": "area",
+  "ta": "பள்ளிக்கரணை",
+  "about": "Pallikaranai",
+  "osm": "node/964604382",
+  "lon": 80.20777,
+  "lat": 12.93047
+ },
+ {
+  "label": "Medavakkam",
+  "sub": null,
+  "kind": "area",
+  "ta": "மேடவாக்கம்",
+  "about": "Medavakkam",
+  "osm": "node/256197949",
+  "lon": 80.18722,
+  "lat": 12.92021
+ },
+ {
+  "label": "Guindy",
+  "sub": null,
+  "kind": "area",
+  "ta": "கிண்டி",
+  "about": "Guindy",
+  "osm": "node/249497729",
+  "lon": 80.22036,
+  "lat": 13.00871
+ },
+ {
+  "label": "Saidapet",
+  "sub": null,
+  "kind": "area",
+  "ta": "சைதாப்பேட்டை",
+  "about": "Saidapet",
+  "osm": "node/247689106",
+  "lon": 80.22395,
+  "lat": 13.02082
+ },
+ {
+  "label": "Adyar",
+  "sub": null,
+  "kind": "area",
+  "ta": "அடையாறு",
+  "about": "Adyar",
+  "osm": "node/249497711",
+  "lon": 80.25778,
+  "lat": 13.00645
+ },
+ {
+  "label": "T. Nagar",
+  "sub": null,
+  "kind": "area",
+  "ta": null,
+  "about": "Thiyagaraya Nagar",
+  "osm": "node/12255801857",
+  "lon": 80.23358,
+  "lat": 13.03859
+ }
+]

@@ -65,6 +65,14 @@ export async function createViewer(containerId = 'cesiumContainer') {
     skyAtmosphere: false,
   });
 
+  // GPU fill rate is the frame-rate limit here. resolutionScale multiplies the CSS pixel size,
+  // so never go above 1, and render very large windows at about 2 million pixels.
+  const fitResolution = () => {
+    viewer.resolutionScale = Math.min(1, Math.sqrt(2.1e6 / (window.innerWidth * window.innerHeight)));
+  };
+  fitResolution();
+  window.addEventListener('resize', fitResolution);
+  viewer.scene.msaaSamples = 1;
   viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#0a0e17');
   if (viewer.scene.globe) {
     viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#0f172a');

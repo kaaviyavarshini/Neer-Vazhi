@@ -1,0 +1,79 @@
+/* web/css/places.css
+ * Road-sign pins, tapped-spot card and the Data connections panel.
+ * Sign colours are Indian road-board colours: green for roads, blue for places.
+ */
+#place-signs { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+#place-signs[hidden], .pin[hidden], .spot-card[hidden], .status-panel[hidden] { display: none; }
+.pin {
+  position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center;
+  background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; touch-action: none;
+}
+.sign {
+  display: inline-flex; flex-direction: column; align-items: center; padding: 4px 9px 3px; border-radius: 5px;
+  background: #1c4f9c; color: #fff; line-height: 1.15; white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+.sign--road { background: #0e6a48; }
+.sign-en { font-size: 0.8rem; font-weight: 500; }
+.sign-sub { font-size: 0.68rem; }
+.sign-ta { font-family: 'Noto Serif Tamil', serif; font-size: 0.62rem; }
+.sign--lg { align-items: flex-start; padding: 7px 12px 6px; white-space: normal; }
+.sign--lg .sign-en { font-size: 1.05rem; }
+.sign--lg .sign-sub { font-size: 0.78rem; }
+.sign--lg .sign-ta { font-size: 0.75rem; }
+.pin .rain-chip {
+  position: absolute; top: -11px; right: -14px; padding: 0 5px; border-radius: 8px; font-size: 0.65rem;
+  background: #fff; color: #08131a; border: 1.5px solid #9aa7af; white-space: nowrap;
+}
+.pin .pole { width: 2px; height: 9px; background: #c9d4d9; }
+.pin .base { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #fff; background: #9aa7af; }
+/* Rain level colours: dry, light, moderate, heavy, very heavy */
+.pin[data-level="1"] :is(.base, .rain-chip) { border-color: #7cc0ec; background-color: #cfe9fb; }
+.pin[data-level="2"] :is(.base, .rain-chip) { border-color: #2f7fd0; background-color: #2f7fd0; color: #fff; }
+.pin[data-level="3"] :is(.base, .rain-chip) { border-color: #1b3f96; background-color: #1b3f96; color: #fff; }
+.pin[data-level="4"] :is(.base, .rain-chip) { border-color: #7b2d8f; background-color: #7b2d8f; color: #fff; }
+.pin:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; box-shadow: none; }
+#place-signs:not([data-detail="near"]) .sign-ta,
+#place-signs[data-detail="far"] :is(.sign-sub, .rain-chip) { display: none; }
+
+/* ── Tapped spot ────────────────────────────────────────── */
+.spot-card, .status-panel {
+  position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); overflow-y: auto; overscroll-behavior: contain;
+}
+.spot-card { z-index: 13; left: calc(var(--left-w) + var(--gutter) * 2); bottom: 28px; width: 330px; max-height: calc(100dvh - 60px); padding: 12px 14px 14px; }
+body.radar-open .spot-card { bottom: 200px; max-height: calc(100dvh - 220px); }
+.spot-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#spot-head { min-width: 0; overflow-wrap: anywhere; }
+.spot-card .icon-btn, .status-panel .icon-btn { width: 40px; height: 40px; }
+.spot-sub { margin-top: 6px; font-size: 0.75rem; color: var(--mute); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0; font-size: 0.75rem; line-height: 1.45; }
+.facts dt { color: var(--mute); }
+.facts dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.spot-actions, .status-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Data connections ───────────────────────────────────── */
+.status-btn {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; margin-top: 4px;
+  background: transparent; border: 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 0.75rem; white-space: nowrap;
+}
+.status-btn::before, .check-state::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+.status-btn[data-state="ok"]::before, .is-ok .check-state::before { background: #4fd68f; }
+.status-btn[data-state="warn"]::before, .is-warn .check-state::before { background: var(--amber); }
+.status-btn[data-state="bad"]::before, .is-bad .check-state::before { background: #ff6b5e; }
+.status-panel { z-index: 18; top: var(--gutter); right: calc(var(--gutter) + 196px + var(--sv-offset)); width: 340px; max-height: calc(100dvh - 60px); padding: 10px 14px 12px; }
+.status-top { display: flex; align-items: center; justify-content: space-between; }
+.checks { list-style: none; }
+.check { padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.75rem; line-height: 1.5; }
+.check-name { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.check-state { display: inline-flex; align-items: center; gap: 6px; color: var(--mute); }
+.check-detail { color: #c4d2d8; overflow-wrap: anywhere; }
+.check-time { color: var(--mute); font-size: 0.7rem; }
+
+@media (max-width: 720px) {
+  .spot-card { left: var(--gutter); right: var(--gutter); width: auto; bottom: 44px; max-height: 52dvh; z-index: 19; }
+  body.card-open .inspector-overlay, body.card-open .radar-bar, body.sv-open .spot-card { display: none; }
+  body.radar-open .spot-card { bottom: 44px; max-height: 52dvh; }
+  .status-btn { order: -1; flex: none; margin: 0; border: 0; min-height: 44px; }
+  .status-panel { top: calc(180px + env(safe-area-inset-top)); left: var(--gutter); right: var(--gutter); width: auto; max-height: calc(100dvh - 230px); }
+}

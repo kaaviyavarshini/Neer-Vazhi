@@ -27,6 +27,7 @@
 
   <!-- Custom styles -->
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/places.css" />
 </head>
 <body>
 
@@ -75,9 +76,9 @@
       <div class="control-row slider-row">
         <div class="slider-header">
           <label for="rain-slider" class="panel-label">Rainfall</label>
-          <span id="rain-slider-val" class="slider-value">150 mm</span>
+          <span id="rain-slider-val" class="slider-value">…</span>
         </div>
-        <input type="range" id="rain-slider" class="panel-range" min="0" max="500" value="150" step="5" />
+        <input type="range" id="rain-slider" class="panel-range" min="0" max="500" value="0" step="5" />
       </div>
 
       <div class="chart-container">
@@ -129,8 +130,10 @@
     <button id="btn-radar" class="layer-btn" type="button" aria-pressed="false">Rain radar</button>
     <button id="btn-collects" class="layer-btn active" type="button" aria-pressed="true" title="Modelled surface water (W)">Flood water</button>
     <button id="btn-roads" class="layer-btn active" type="button" aria-pressed="true" title="Modelled flooded roads (P)">Flooded roads</button>
+    <button id="btn-places" class="layer-btn active" type="button" aria-pressed="true">Place signs</button>
     <button id="btn-validate" class="layer-btn" type="button" aria-pressed="false" title="Known waterlogging spots and the model score">Known spots</button>
     <button id="btn-streetview" class="layer-btn" type="button" aria-pressed="false">Street View</button>
+    <button id="status-btn" class="status-btn" type="button" aria-expanded="false" aria-controls="status-panel"><span id="status-summary" aria-live="polite">Checking…</span></button>
   </section>
 
   <!-- Radar timeline + intensity legend -->
@@ -157,6 +160,39 @@
     <p id="sv-status" class="sv-status" role="status">Tap the map to choose a street.</p>
     <div id="sv-pano" class="sv-pano"></div>
   </aside>
+
+  <!-- Road-sign pins (filled by place-signs.js) -->
+  <div id="place-signs" aria-label="Places and the rain there now"></div>
+
+  <!-- Tapped spot or sign -->
+  <section id="spot-card" class="spot-card" aria-label="Selected spot" hidden>
+    <div class="spot-top">
+      <h2 id="spot-head"></h2>
+      <button id="spot-close" class="icon-btn" type="button" aria-label="Close selected spot"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+    <p id="spot-sub" class="spot-sub"></p>
+    <dl class="facts" aria-live="polite">
+      <dt>Rain now</dt><dd id="spot-rain"></dd>
+      <dt>Next 3&nbsp;hours</dt><dd id="spot-chance"></dd>
+      <dt>Reading time</dt><dd id="spot-time"></dd>
+      <dt>Named by</dt><dd id="spot-named"></dd>
+      <dt>Coordinates</dt><dd id="spot-coords"></dd>
+    </dl>
+    <div class="spot-actions">
+      <button id="spot-streetview" class="mini-btn" type="button">Open Street View</button>
+      <button id="spot-zoom" class="mini-btn" type="button">Zoom in here</button>
+    </div>
+  </section>
+
+  <!-- Data connections -->
+  <section id="status-panel" class="status-panel" aria-labelledby="status-title" hidden>
+    <div class="status-top">
+      <h2 id="status-title" class="panel-label">Data connections</h2>
+      <button id="status-close" class="icon-btn" type="button" aria-label="Close data connections"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+    <ul id="status-list" class="checks"></ul>
+    <div class="status-actions"><button id="status-recheck" class="mini-btn" type="button">Check again</button></div>
+  </section>
 
   <div id="timeline-caption" class="caption-overlay" aria-live="polite"></div>
 

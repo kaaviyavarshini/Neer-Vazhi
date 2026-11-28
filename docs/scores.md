@@ -7,8 +7,6 @@ Hit = deepest model water within one cell (3 x 3 cells, 30 m) of the point is ov
 |---|--:|--:|--:|--:|--:|--:|
 | michaung_2023 | 258 | 84 | 83 | 50% | 16.1% | 37 |
 | nov_dec_2015 | 142 | 73 | 94 | 44% | 11.2% | 31 |
-| heavy_day | 200 | 81 | 86 | 49% | 14.0% | 34 |
-| gauge_440 | 440 | 87 | 80 | 52% | 19.7% | 42 |
 
 ## Against the GCC flood-zone map
 
@@ -18,8 +16,6 @@ Zone polygons (Very High to Very Low) rasterised to the same 30 m grid; where zo
 |---|--:|--:|--:|
 | michaung_2023 | 34% | 14% | 31% |
 | nov_dec_2015 | 21% | 10% | 28% |
-| heavy_day | 29% | 12% | 30% |
-| gauge_440 | 42% | 16% | 32% |
 
 Depth error is the mean absolute difference between the model's deepest water within one cell and the reported depth, over the 71 points that have a reported depth.
 

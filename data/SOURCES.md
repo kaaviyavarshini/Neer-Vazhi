@@ -16,6 +16,7 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 | 4 | **GCC flood inundation points, with depth** (file `data/validation/chennai_flood_inundation_inches.kml`) | OpenCity (Greater Chennai Corporation data). Exact dataset page URL: *not recorded* (file came from a KML export named `814ca028-4c84-4bd0-aa67-6dbaeb9b6ba5.kml`); portal: <https://opencity.in> | **2026-11-20** (file timestamp in Downloads; first download date otherwise *not recorded*) | *Not recorded* - check the OpenCity dataset page before redistributing | 192 points, 71 inside the study box. `DEPTH` is in **inches** (converted x0.0254 to m by `build_validation.py`). Survey year *not recorded*, so `year` is null. Locations are approximate. **Scoring only - never a model input.** |
 | 5 | **GCC water stagnation locations 2015** (file `data/validation/chennai_water_stagnation_2015.kml`) | OpenCity (Greater Chennai Corporation data). Exact dataset page URL: *not recorded* (KML export `93d2905a-a580-482d-96b0-4d9ccf5273ef.kml`); portal: <https://opencity.in> | **2026-11-20** (file timestamp; first download date otherwise *not recorded*) | *Not recorded* - check the OpenCity dataset page before redistributing | 753 points, 96 inside the study box. No depth. Year 2015 taken from the file name. **Scoring only.** |
 | 6 | **GCC flood inundation zones** (`7f29da20-6621-4b49-b0cf-28b9d1de232b.kml`, 7,453 polygon features, 40 MB) | OpenCity | 2026-11-20 (file timestamp) | *Not recorded* | Copied to `data/validation/chennai_flood_inundation_zones.kml` (OVERLAY__1 1=Very High ... 5=Very Low). Rasterised to the 30 m grid by `scripts/build_validation_zones.py` -> `web/data/validation_zones.json`; where polygons overlap the most severe wins (assumption). **Scoring only.** |
+| 7 | **OpenStreetMap — road-sign pin places** (`web/data/places.json`) | `https://overpass-api.de/api/interpreter` (query built by `scripts/fetch_places.py` from `pinPlaces` and `pinSearchBox` in `config/area.json`) | **2026-11-28** | ODbL, "© OpenStreetMap contributors" | 14 places with coordinates and, where OSM has it, the Tamil name; each row stores its OSM id. Road pins sit on the named road at the node nearest the place. **Display only.** |
 
 ### Files built from the above (derived, reproducible)
 
@@ -27,7 +28,7 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 | `web/data/roads.json` | #2 | 3,170 road segments clipped to the study area and densified to at most one cell |
 | `web/data/labels.json` | #2 | 85 locality labels |
 | `web/data/marsh.json` | #2 | 17 wetland polygons (`natural=wetland`) |
-| `web/data/rain.json` | #3 (+ section 3 below) | Four rain presets |
+| `web/data/rain.json` | #3 | Two real rain events |
 | `web/data/area.json` | `config/area.json` | Copy made by `scripts/write_config.py` |
 
 ---
@@ -40,18 +41,21 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 | **Esri World Imagery** | `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer` | *Esri terms — not yet checked; verify before wider use* | Fallback backdrop shown only when the Google tiles are unavailable. |
 | **RainViewer radar** (added 2026-11-28) | `https://api.rainviewer.com/public/weather-maps.json`, tiles on `tilecache.rainviewer.com` | Free for personal and educational use only, no service guarantee; credit "Weather data by [RainViewer](https://www.rainviewer.com/)" required | Live rain radar, past 2 hours, zoom 7 (coarse). Colours: [RainViewer colour table](https://www.rainviewer.com/files/rainviewer_api_colors_table.csv). **Display only, never a model input.** |
 | **Google Street View** (Maps JavaScript API, added 2026-11-28) | `https://maps.googleapis.com/maps/api/js` (needs `GOOGLE_MAPS_KEY`) | Google Maps Platform terms; billed | Panorama side panel only. Google's logo and credits must stay visible. **No model input may come from it.** |
+| **Open-Meteo forecast API** (added 2026-11-28) | `https://api.open-meteo.com/v1/forecast` | CC BY 4.0; free API for non-commercial use | Current precipitation and 3-hour rain chance at the pins and tapped spots. A weather-model estimate, not a rain gauge. **Display only, never a model input.** |
+| **Google Geocoding** (Maps JavaScript API, added 2026-11-28) | `https://maps.googleapis.com/maps/api/js` | Google Maps Platform terms; billed | Names a tapped road; if refused, the OSM data is used. **Not stored, never a model input.** |
 | CesiumJS 1.117, Three.js r160, Oswald and Fira Code fonts | jsDelivr / Google Fonts CDNs | Apache-2.0 / MIT / SIL OFL | Code and fonts, not data. |
 
 ---
 
-## 3. Synthetic or assumed inputs (NOT downloaded data)
+## 3. Assumed inputs (NOT downloaded data)
+
+Removed on 2026-11-28 because they had no real source: the rain presets `heavy_day` (200 mm) and `gauge_440` (440 mm), the unused `web/data/dem.json`, and six unused modules that generated synthetic terrain and rain.
 
 These are produced by code, not fetched from anywhere. Under the Phase 2 rules they count as **assumptions** and belong in `config/area.json` with an explanation (not yet done).
 
 | Item | Where it comes from | Status |
 |---|---|---|
-| Preset `heavy_day`: 200 mm over 24 h, triangular rain curve peaking at hour 10 | Hard-coded in `scripts/fetch_rain.py` | **Assumption.** Label already says "Synthetic". Needs to move to `config/area.json` with a stated reason. |
-| Preset `gauge_440`: 440 mm over 36 h, triangular curve peaking at hour 18, labelled "Perungudi gauge reference" for Cyclone Michaung | Hard-coded in `scripts/fetch_rain.py` | **UNSOURCED.** The code and label say it is a rain-gauge total reported for Cyclone Michaung, but **no URL, document or date for that figure exists anywhere in the project.** The curve shape is invented. It must be given a citable source or be removed / clearly relabelled as an assumption. |
+| Rain-intensity bands 0.1 / 2.5 / 7.6 / 50 mm per hour | `config/area.json` (`rainBands`) | **Assumption**, carried over from `flood-map.html`; no cited source. Pin colours only. |
 | Runoff coefficient `0.8` | `config/area.json` (`runoffCoeff`) | **Assumption with no recorded justification.** Needs a `_notes` entry saying why 0.8. |
 | Study-area box (12.89–12.99 °N, 80.19–80.27 °E) and 30 m cell size | `config/area.json` | Choices, not data. Fine, but they should carry `_notes` entries too. |
 | Drain capacity, outlet capacity | — | Not modelled yet. When added, each value needs a source or a clearly marked assumption. |
@@ -72,9 +76,7 @@ Both are for **scoring the model only** and must never feed the model (Phase 2 r
 ## 5. Provenance gaps to resolve
 
 1. **`data/raw/dem_SRTMGL1_E.tif`** (127,910 bytes, file dated 2026-11-19 17:45) — downloaded with `fetch_dem.py --demtype SRTMGL1_E`. **Nothing uses it**, and its licence has not been checked. Either record the licence here or delete it.
-2. **`web/data/dem.json`** — an 80 × 60 grid over a *smaller area* than the current study box (west 80.195, south 12.9, heights −12.41 m to 29.60 m). Its values look like elevation data, but **the script that produced it is no longer in the repository**, so its origin is not recorded. Only the legacy `elevation-layer.js` mentions it, and neither page loads that module. Treat it as unsourced; delete it or regenerate it from dataset #1.
-3. **First-download dates** for datasets 1–3 were not recorded when the files were first fetched. The dates above are the dates of the verified re-fetch.
-4. **`gauge_440`** — see section 3.
+2. **First-download dates** for datasets 1–3 were not recorded when the files were first fetched. The dates above are the dates of the verified re-fetch.
 
 ---
 

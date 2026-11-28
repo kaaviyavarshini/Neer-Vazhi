@@ -41,7 +41,7 @@ export function initPooling(v) {
  * Solves water pooling using the background Web Worker.
  *
  * @param {Object} options
- * @param {number} [options.rainfallMm=100] - Rainfall depth in mm
+ * @param {number} [options.rainfallMm=0] - Rainfall depth in mm
  * @param {number} [options.runoffCoeff=0.8] - Runoff coefficient
  * @returns {Promise<Float32Array>}
  */
@@ -70,7 +70,7 @@ async function getModelHeights() {
   return burnedHeights;
 }
 
-function runPooling(heights, { rainfallMm = 100, runoffCoeff = 0.8 } = {}) {
+function runPooling(heights, { rainfallMm = 0, runoffCoeff = 0.8 } = {}) {
   return new Promise((resolve, reject) => {
     if (!grid) {
       return reject(new Error('Terrain grid not initialized'));
@@ -128,7 +128,7 @@ function runPooling(heights, { rainfallMm = 100, runoffCoeff = 0.8 } = {}) {
 /**
  * Renders the computed water depth onto the terrain slab, animating rise over 5s.
  */
-export async function showPooling({ rainfallMm = 100, runoffCoeff = 0.8 } = {}) {
+export async function showPooling({ rainfallMm = 0, runoffCoeff = 0.8 } = {}) {
   hidePooling();
 
   console.log(`[Pooling] Computing water model: ${rainfallMm} mm rain (C=${runoffCoeff})...`);

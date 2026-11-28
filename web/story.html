@@ -221,10 +221,10 @@
       <p class="header-desc">
         Between the elevated IT corridor of OMR and the low-lying Pallikaranai freshwater marshland, monsoonal runoff naturally drains westward into the marsh basin. Urban infill across Perungudi, Thoraipakkam, and Sholinganallur constricts natural drainage channels, causing severe surface pooling along arterial roads.
       </p>
-      <!-- Scenario values mirror the worker call in init() (rainfallMm: 150, runoffCoeff: 0.8) -->
+      <!-- Filled by init() from data/rain.json and data/area.json -->
       <div class="chips">
-        <span class="chip">Rain scenario <b>150 mm</b></span>
-        <span class="chip">Runoff coeff. <b>0.8</b></span>
+        <span class="chip">Rain, Michaung 2023 <b id="chip-rain">…</b></span>
+        <span class="chip">Runoff coeff. <b id="chip-runoff">…</b></span>
       </div>
       <a href="google3d.html" class="nav-btn">View in Google 3D <span aria-hidden="true">&rarr;</span></a>
     </div></div>
@@ -745,11 +745,17 @@
       try {
         const marshPromise = fetchJson('data/marsh.json'); // start early, in parallel
         marshPromise.catch(() => {});
-        const [grid, roadsData, labelsData] = await Promise.all([
+        const [grid, roadsData, labelsData, rain, area] = await Promise.all([
           fetchJson('data/grid.json'),
           fetchJson('data/roads.json'),
           fetchJson('data/labels.json'),
+          fetchJson('data/rain.json'),
+          fetchJson('data/area.json'),
         ]);
+        // Real event total (Open-Meteo archive); never a typed-in figure.
+        const rainfallMm = Math.round(rain.michaung_2023.total_mm);
+        document.getElementById('chip-rain').textContent = `${rainfallMm} mm`;
+        document.getElementById('chip-runoff').textContent = area.runoffCoeff;
 
         gridData = grid;
         // grid.json stores the height range as `min`/`max` (EGM2008 orthometric, metres);
@@ -779,7 +785,7 @@
           if (window.__bootFail) window.__bootFail(`Marsh outline not shown: ${e.message}`);
         }
 
-        // 5. Run pooling worker for 150mm rainfall
+        // 5. Run the pooling worker for that rainfall
         const worker = new Worker('js/pooling.worker.js', { type: 'module' });
         let workerDone = false;
 
@@ -804,8 +810,8 @@
           cols: gridData.cols,
           rows: gridData.rows,
           cellSizeM: gridData.cellSizeM || 30,
-          rainfallMm: 150,
-          runoffCoeff: 0.8,
+          rainfallMm,
+          runoffCoeff: area.runoffCoeff,
         });
 
         // The terrain and roads are already drawn, so don't hold the page hostage to a

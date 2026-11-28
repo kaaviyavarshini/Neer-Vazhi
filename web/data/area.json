@@ -18,6 +18,101 @@
   "_outletNote": "Okkiyam Madavu outlet channel to Buckingham Canal at lat 12.9232, lon 80.2430 (rows 246-247, cols 190-191).",
   "roadBurnM": 1.0,
   "_notes": {
-    "roadBurnM": "Metres the terrain is lowered along every OSM road cell so rain runs down streets and collects in street dips that a 30 m surface DEM (rooftops, trees) hides. 1.0 m is an ASSUMPTION (typical 'stream-burn' depth for conditioning a DEM); 0 turns it off. It was NOT fitted to the validation data, but values 0.5/1/2 were all looked at when it was introduced, see docs/scores.md."
+    "roadBurnM": "Metres the terrain is lowered along every OSM road cell so rain runs down streets and collects in street dips that a 30 m surface DEM (rooftops, trees) hides. 1.0 m is an ASSUMPTION (typical 'stream-burn' depth for conditioning a DEM); 0 turns it off. It was NOT fitted to the validation data, but values 0.5/1/2 were all looked at when it was introduced, see docs/scores.md.",
+    "rainBands": "Rain-rate limits in mm per hour where \"light\", \"moderate\", \"heavy\" and \"very heavy\" begin, for the pin colours. Taken from the earlier flood-map.html; an ASSUMPTION with no cited source. Display only, never a model input.",
+    "pinPlaces": "Which places get a road-sign pin (a choice, taken from the earlier flood-map.html). Coordinates and Tamil names are NOT stored here: scripts/fetch_places.py reads them from OpenStreetMap.",
+    "pinSearchBox": "Box searched for the pin places; wider than the study area because the pins cover south Chennai. Display only."
+  },
+  "rainBands": [
+    0.1,
+    2.5,
+    7.6,
+    50
+  ],
+  "pinPlaces": [
+    {
+      "label": "OMR",
+      "match": "^TIDEL Park",
+      "filter": "[\"name\"]",
+      "sub": "Tidel Park",
+      "road": "Rajiv Gandhi (Salai|IT Expressway)|Old Mahabalipuram"
+    },
+    {
+      "label": "OMR",
+      "match": "^Thoraipakkam$",
+      "filter": "[\"place\"]",
+      "sub": "Thoraipakkam",
+      "road": "Rajiv Gandhi (Salai|IT Expressway)|Old Mahabalipuram"
+    },
+    {
+      "label": "OMR",
+      "match": "^(Sholinganallur|Sozhinganallur)$",
+      "filter": "[\"place\"]",
+      "sub": "Sholinganallur",
+      "road": "Rajiv Gandhi (Salai|IT Expressway)|Old Mahabalipuram"
+    },
+    {
+      "label": "GST Road",
+      "match": "^(Chromepet|Chrompet)$",
+      "filter": "[\"place\"]",
+      "sub": "Chromepet",
+      "road": "Grand Southern Trunk|^GST Road"
+    },
+    {
+      "label": "Pallavaram",
+      "match": "^Pallavaram$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Airport",
+      "match": "^Chennai International Airport",
+      "filter": "[\"aeroway\"=\"aerodrome\"]"
+    },
+    {
+      "label": "Tambaram",
+      "match": "^Tambaram$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Velachery",
+      "match": "^(Velachery|Velacheri)$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Pallikaranai",
+      "match": "^Pallikaranai$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Medavakkam",
+      "match": "^Medavakkam$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Guindy",
+      "match": "^Guindy$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Saidapet",
+      "match": "^(Saidapet|Saidapettai)$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "Adyar",
+      "match": "^(Adyar|Adayar)$",
+      "filter": "[\"place\"]"
+    },
+    {
+      "label": "T. Nagar",
+      "match": "^(T\\.? ?Nagar|Th[a-z]*[ai]ra[yi]a ?r? ?Nagar)$",
+      "filter": "[\"place\"]"
+    }
+  ],
+  "pinSearchBox": {
+    "south": 12.85,
+    "west": 80.05,
+    "north": 13.1,
+    "east": 80.3
   }
 }

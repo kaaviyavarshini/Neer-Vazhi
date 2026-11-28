@@ -5,81 +5,63 @@
  * used for the panorama only; the map itself stays CesiumJS.
  * Needs "Maps JavaScript API" enabled for the key (dynamic Street View is billed).
  */
-import { GOOGLE_MAPS_KEY } from './config.js';
+import { importGoogle, googleProblem } from './google-maps.js';
+import { pickLonLat } from './geo.js';
 
 const $ = (id) => document.getElementById(id);
 const ENABLE_HINT = 'Check that billing and “Maps JavaScript API” are enabled for your key in Google Cloud Console, then reload.';
-let loading = null, authFailed = false;
 
-function loadMapsApi() {
-  loading ??= new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('Google Maps did not load in time')), 15000);
-    window.__gmReady = () => { clearTimeout(t); resolve(); };
-    window.gm_authFailure = () => {
-      authFailed = true;
-      $('sv-status').textContent = `Google rejected the API key. ${ENABLE_HINT}`;
-    };
-    const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_KEY)}&loading=async&callback=__gmReady`;
-    s.onerror = () => { clearTimeout(t); loading = null; reject(new Error('Google Maps script was blocked or offline')); };
-    document.head.append(s);
-  });
-  return loading;
-}
+/** Compass heading in degrees from one { lat, lon } to another (short distances). */
+const heading = (from, to) => (Math.atan2((to.lon - from.lon) * Math.cos((from.lat * Math.PI) / 180), to.lat - from.lat) * 180) / Math.PI;
 
 export function initStreetView(viewer) {
   const btn = $('btn-streetview'), panel = $('sv-panel'), status = $('sv-status'), handle = $('sv-resize');
   let pano = null, request = 0;
   const isOpen = () => !panel.hidden;
 
-  async function lookAt(lon, lat) {
+  async function lookAt(spot) {
     const mine = ++request;
     status.textContent = 'Looking for Street View imagery…';
     try {
-      await loadMapsApi();
-      const { StreetViewService, StreetViewPanorama } = await google.maps.importLibrary('streetView');
-      const { data } = await new StreetViewService().getPanorama({ location: { lat, lng: lon }, radius: 150 });
-      if (mine !== request || authFailed) return;
+      const { StreetViewService, StreetViewPanorama } = await importGoogle('streetView');
+      const { data } = await new StreetViewService().getPanorama({ location: { lat: spot.lat, lng: spot.lon }, radius: 150 });
+      if (mine !== request) return;
       pano ??= new StreetViewPanorama($('sv-pano'), { addressControl: true, fullscreenControl: true, motionTracking: false });
       pano.setPano(data.location.pano);
+      const at = data.location.latLng;
+      if (at) pano.setPov({ heading: heading({ lat: at.lat(), lon: at.lng() }, spot), pitch: 0 });
       pano.setVisible(true);
-      status.textContent = data.location.description || 'Tap the map to move.';
+      const problem = googleProblem();
+      status.textContent = problem ? `${problem.code}. ${problem.fix}`
+        : [data.location.description, data.imageDate && `imagery from ${data.imageDate}`].filter(Boolean).join(', ') || 'Tap the map to move.';
     } catch (e) {
-      if (mine !== request || authFailed) return;
+      if (mine !== request) return;
       status.textContent = /ZERO_RESULTS/.test(`${e.code} ${e.message}`)
         ? 'No Street View imagery within 150 m. Tap a nearby road.'
         : `Street View unavailable: ${e.message}. ${ENABLE_HINT}`;
     }
   }
 
-  /** [lon, lat] under a screen point, or null when it misses the ground. */
-  function pick(pos) {
-    const ray = viewer.camera.getPickRay(pos);
-    const hit = (viewer.scene.pickPositionSupported && viewer.scene.pickPosition(pos))
-      || (ray && viewer.camera.pickEllipsoid(pos));
-    if (!hit) return null;
-    const c = Cesium.Cartographic.fromCartesian(hit);
-    return [Cesium.Math.toDegrees(c.longitude), Cesium.Math.toDegrees(c.latitude)];
-  }
-
-  function setOpen(open) {
+  function setOpen(open, spot) {
     panel.hidden = !open;
     btn.classList.toggle('active', open);
     document.body.classList.toggle('sv-open', open);
     if (!open) return btn.focus();
     const { clientWidth: w, clientHeight: h } = viewer.scene.canvas;
-    const centre = pick(new Cesium.Cartesian2(w / 2, h / 2));
-    if (centre) lookAt(...centre);
+    const target = spot || pickLonLat(viewer, new Cesium.Cartesian2(w / 2, h / 2));
+    if (target) lookAt(target);
   }
 
   btn.addEventListener('click', () => setOpen(!isOpen()));
   $('sv-close').addEventListener('click', () => setOpen(false));
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
-  new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
-    const at = isOpen() && pick(click.position);
-    if (at) lookAt(...at);
-  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-  window.addEventListener('place-chosen', (e) => { if (isOpen()) lookAt(e.detail.lon, e.detail.lat); });
+  window.addEventListener('open-streetview', (e) => {
+    setOpen(true, e.detail);
+    $('sv-close').focus();
+  });
+  for (const type of ['spot-chosen', 'place-chosen']) {
+    window.addEventListener(type, (e) => { if (isOpen()) lookAt(e.detail); });
+  }
 
   // Resize: width on wide screens, height as a bottom sheet. Drag or arrow keys.
   const sheet = window.matchMedia('(max-width: 720px)');

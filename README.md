@@ -26,7 +26,7 @@ Press **REPLAY** on the main page and a 7-step guided tour plays, with a caption
 
 Beside the tour, the right-hand panel is live:
 
-- **Rain event** — four presets (see the [table](#rain-presets)) and a **rainfall slider** (0–500 mm). Changing either re-runs the water model and redraws the map.
+- **Rain event** — two real events (see the [table](#rain-presets)) and a **rainfall slider** (0–500 mm). Changing either re-runs the water model and redraws the map.
 - **Hourly rain chart** with a playhead that moves during REPLAY.
 - **Live stat** — kilometres of road under more than 15 cm of water.
 - **Road colours** — yellow 15–30 cm, orange 30–60 cm, red over 60 cm. Water is shaded from pale blue (shallow) to deep blue (over about 1 m).
@@ -122,8 +122,6 @@ These come from `web/data/rain.json`:
 |---|---:|---:|---|
 | Cyclone Michaung (Dec 2023) | 257.7 mm | 120 | Open-Meteo archive (reanalysis) |
 | Chennai floods (Nov–Dec 2015) | 142.1 mm | 96 | Open-Meteo archive (reanalysis) |
-| Synthetic heavy day | 200.0 mm | 24 | Generated: 200 mm in 24 h, triangular peak at hour 10 |
-| Cyclone Michaung, Perungudi gauge reference | 440.0 mm | 36 | Generated: 440 mm in 36 h, a reference total for a rain gauge in the area |
 
 ---
 
@@ -195,7 +193,8 @@ The repository already contains the prepared files in `web/data/`. To re-downloa
 ```bash
 python scripts/fetch_dem.py       # Copernicus GLO-30 DEM    -> data/raw/dem_COP30.tif  (needs OPENTOPO_KEY)
 python scripts/fetch_roads.py     # OSM roads, labels, marsh -> data/raw/*.geojson
-python scripts/fetch_rain.py      # rain presets             -> web/data/rain.json
+python scripts/fetch_rain.py      # two real rain events     -> web/data/rain.json
+python scripts/fetch_places.py    # road-sign pins from OSM  -> web/data/places.json
 python scripts/build_grid.py      # grid, roads, labels, marsh -> web/data/*.json
 python -I scripts/build_validation.py  # known flood points (data/validation/) -> web/data/validation.json
 python -I scripts/build_validation_zones.py  # flood-zone polygons -> web/data/validation_zones.json
@@ -251,7 +250,8 @@ Neer-Vazhi/
 │   ├── build_validation.py   # data/validation/*.kml -> web/data/validation.json (points inside the box)
 │   ├── build_validation_zones.py # GCC flood-zone polygons -> 30 m raster for scoring
 │   ├── score_presets.mjs     # runs the model per rain preset, writes docs/scores.md
-│   ├── fetch_rain.py         # Open-Meteo + synthetic presets -> web/data/rain.json
+│   ├── fetch_rain.py         # Open-Meteo archive -> web/data/rain.json
+│   ├── fetch_places.py       # OpenStreetMap -> web/data/places.json (road-sign pins)
 │   ├── build_grid.py         # DEM + OSM -> web/data/{grid,roads,labels,marsh}.json
 │   ├── validate_gcc.py       # placeholder for validation against flood points
 │   └── serve.py              # no-cache dev server (stdlib only)
@@ -265,15 +265,22 @@ Neer-Vazhi/
 │   │   ├── grid.json         #   30 m height grid (289 x 369)
 │   │   ├── roads.json        #   OSM road lines
 │   │   ├── labels.json       #   locality labels
+│   │   ├── places.json       #   road-sign pin positions (OSM)
 │   │   ├── marsh.json        #   Pallikaranai marsh outline
 │   │   ├── rain.json         #   rain presets
-│   │   └── dem.json          #   legacy, only read by the unused elevation-layer.js
 │   ├── js/
 │   │   ├── boot-guard.js     # shows load/runtime errors on screen
 │   │   ├── shell.js          # gestures, layer buttons, shareable URL
 │   │   ├── search.js         # place and road search over the local OSM data
 │   │   ├── radar.js          # RainViewer radar overlay and timeline
 │   │   ├── streetview.js     # Street View side panel / bottom sheet
+│   │   ├── place-signs.js    # road-sign pins with the rain at each
+│   │   ├── spot-card.js      # tap the map: road name and rain there
+│   │   ├── road-name.js      # Google Geocoding, else nearest OSM road
+│   │   ├── live-rain.js      # current rain from Open-Meteo
+│   │   ├── connections.js    # "Data connections" status panel
+│   │   ├── google-maps.js    # lazy Maps JavaScript API loader and key errors
+│   │   ├── geo.js            # screen picking, ground height, fetch helper
 │   │   ├── config.js         # GOOGLE_MAPS_KEY (generated, git-ignored)
 │   │   ├── main.js           # panel, REPLAY timeline, orchestration
 │   │   ├── viewer.js         # Cesium viewer, Google tiles, satellite fallback
@@ -286,9 +293,6 @@ Neer-Vazhi/
 │   │   ├── validation-core.js # hit / wet-area / depth-error scoring (pure functions)
 │   │   ├── validation.js     # VALIDATE button: rings on the map and the score card
 │   │   ├── roads.js          # draped water, marsh and depth-coloured roads
-│   │   ├── scene-manager.js, ui.js, elevation-layer.js,
-│   │   │   flood-layer.js, rain-sim.js, workers/rain-worker.js
-│   │   │                     # legacy 5-scene stepper: not loaded by either page
 │   │   └── pooling-plan.md, rain-plan.md    # design notes
 │   └── test/                 # pooling.test.mjs + three test pages
 ├── server.js                 # Node dev server (no-cache, port fallback)
