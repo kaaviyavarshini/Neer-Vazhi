@@ -1,397 +1,272 @@
 # Neer Vazhi (நீர் வழி) — OMR Floods
 
-**A browser visualisation of where monsoon rain pools along Chennai's Old Mahabalipuram Road (OMR) and the Pallikaranai marsh — drawn on Google Photorealistic 3D Tiles.**
+**An interactive 3D browser visualisation of where monsoon rainwater pools along Chennai's Old Mahabalipuram Road (OMR) and the Pallikaranai marsh — rendered on Google Photorealistic 3D Tiles and a keyless Three.js terrain model.**
 
 ![OMR and Pallikaranai marsh in Google Photorealistic 3D, with modelled water pooling and flooded roads drawn on top](docs/google3d.png)
-<!-- TODO: replace the screenshot above with a short GIF of REPLAY (see "Recording the hero GIF" at the bottom). -->
 
 > [!IMPORTANT]
-> **This is a visualisation, not an engineering flood model.** It shows where a simple terrain model says water *would* collect. It has no drains, no pumps, no time dimension and no validation against real flood records. Do not use it for planning, insurance, evacuation or safety decisions. See [Limitations](#limitations-read-this).
+> **This is a visualisation, not an engineering flood model.** It models surface runoff and pooling over a 30 m radar surface elevation grid without Chennai's stormwater drain network or pumps. When scored against Greater Chennai Corporation (GCC) flood records in [docs/scores.md](docs/scores.md), the static model catches **44–50%** of known waterlogging spots and **21–34%** of High/Very High flood-zone cells. Do not use it for urban planning, property purchases, insurance, evacuation, or safety decisions. See [Validation & Limitations](#validation--limitations).
 
 ---
 
-## What it shows
+## What It Shows
 
-Press **REPLAY** on the main page and a 7-step guided tour plays, with a caption for each step:
+Click **Replay tour** on the main page (`google3d.html`) to run a 7-step guided tour with kinetic captions:
 
 | # | Caption on screen | What happens |
 |:-:|---|---|
 | 1 | *Old Mahabalipuram Road and Pallikaranai Marsh, Chennai.* | Slow orbit over the real 3D city. |
-| 2 | *This box is our study area: OMR corridor and Pallikaranai basin.* | A white outline draws itself around the study area (about 12.89–12.99 °N, 80.19–80.27 °E). |
-| 3 | *Underneath is the land's real shape, mapped from space by radar.* | A flat elevation slab, built from a radar DEM, fades in. |
-| 4 | *Stretch it 10x and the dips appear.* | The slab's vertical exaggeration animates to 10×. |
-| 5 | *Let it rain. Every drop runs downhill.* | 3,000 drops fall and roll downhill until they reach a hollow. |
-| 6 | *Low ground fills first — monsoonal runoff pools into the marsh basin.* | Water rises in every hollow on the slab. |
-| 7 | *Back on the real map, these arterial roads go under.* | The slab fades out; the water and roads are draped on the 3D city, with roads coloured by depth. |
+| 2 | *This box is our study area: OMR corridor and Pallikaranai basin.* | A white outline draws around the study box (`12.89–12.99 °N`, `80.19–80.27 °E`). |
+| 3 | *Underneath is the land's real shape, mapped from space by radar.* | A flat elevation slab built from the Copernicus GLO-30 DEM fades in. |
+| 4 | *Stretch it 10x and the dips appear.* | Vertical exaggeration animates smoothly to 10×. |
+| 5 | *Let it rain. Every drop runs downhill.* | 3,000 drops fall and roll downhill along D8 steepest paths until they reach a hollow. |
+| 6 | *Low ground fills first — monsoonal runoff pools into the marsh basin.* | Water rises in low-lying hollows on the terrain slab. |
+| 7 | *Back on the real map, these arterial roads go under.* | The slab fades out; modelled water, the Pallikaranai wetland outline, and depth-coloured roads drape onto the 3D city. |
 
-Beside the tour, the right-hand panel is live:
+### Interactive Controls
 
-- **Rain event** — two real events (see the [table](#rain-presets)) and a **rainfall slider** (0–500 mm). Changing either re-runs the water model and redraws the map.
-- **Hourly rain chart** with a playhead that moves during REPLAY.
-- **Live stat** — kilometres of road under more than 15 cm of water.
-- **Road colours** — yellow 15–30 cm, orange 30–60 cm, red over 60 cm. Water is shaded from pale blue (shallow) to deep blue (over about 1 m).
-- **Buttons** — `COLLECTS` (water layer), `ROADS` (flooded-road layer), `REPLAY`.
-- **Keys** — `Esc` skips to the end of the tour, `T` toggles the terrain slab, `W` water, `P` roads.
+- **Left panel (Flood reading & Rain controls):**
+  - Live metric of **kilometres of road under more than 15 cm of water** (`15–30 cm` yellow, `30–60 cm` orange, `> 60 cm` red).
+  - **Rain event** presets from `web/data/rain.json` plus a **Rainfall** slider (`0–500 mm`) and hourly precipitation bar chart.
+  - **Replay tour** button and **Mode: Static / Mode: Time-step** toggle. In **Time-step** mode, an hourly slider, play/pause button, `Re-simulate` button, and **Marsh full (block Okkiyam outlet)** checkbox step through the storm hour by hour.
+- **Top-right Layers panel:**
+  - Toggle **Rain radar** (live past-2-hour RainViewer overlay with timeline), **Flood water**, **Flooded roads**, **Place signs** (14 OSM pins with Tamil/English labels and live Open-Meteo rain rates), **Known spots** (GCC validation rings and live score card), **Street View** (resizable side panel / mobile bottom sheet), and **Data connections** (live API health checks).
+- **Search, Spot Card & Sharing:**
+  - Local **place and road search** over OSM data (`labels.json`, `roads.json`) with no external geocoder required.
+  - **Tap anywhere on the map** (or a road-sign pin) to open a Spot Card with the road name (Google Geocoding with OSM fallback), current Open-Meteo rain rate, 3-hour rain chance, coordinates, and quick **Open Street View** / **Zoom in here** actions.
+  - Active layers and selected place sync to the URL (`?layers=...&place=...`; `#validate` opens Known spots on load).
+- **Keyboard shortcuts:** `Esc` skips the tour to the final scene, `T` toggles the terrain slab, `W` toggles Flood water, `P` toggles Flooded roads, and `+` / `-` zoom the camera.
 
-There is a second, **keyless** page, `story.html`, built with Three.js. It needs no Google key: it shows the same terrain, roads, marsh outline, locality labels and modelled water pooling (fixed at 150 mm of rain) as a stylised 3D model you can orbit.
+### Keyless Three.js Story View (`story.html`)
+
+A standalone **keyless** page (`story.html`) built with Three.js requires no Google API key. It renders the terrain mesh, OSM roads, Pallikaranai marsh outline, locality labels, falling rain streaks, and static pooled water computed at the `michaung_2023` total (**258 mm**, without road burning).
 
 ![Stylised Three.js version: dark terrain model with roads, marsh, locality labels, falling rain and cyan pooled water](docs/story.png)
 
 ---
 
-## How it works
+## How It Works
 
 ```mermaid
 flowchart LR
     subgraph SRC["Data sources"]
         OT["OpenTopography<br/>Copernicus GLO-30 DEM"]
-        OSM["OpenStreetMap<br/>via Overpass API"]
-        OM["Open-Meteo<br/>historical rain"]
-        GT["Google Photorealistic<br/>3D Tiles (live)"]
+        OSM["OpenStreetMap<br/>Overpass API"]
+        OM["Open-Meteo<br/>Archive & Forecast"]
+        GCC["OpenCity / GCC<br/>Flood KMLs"]
+        LIVE["Google 3D Tiles, Street View,<br/>Geocoding & RainViewer"]
     end
 
     subgraph PY["Python prep (scripts/)"]
         FD["fetch_dem.py"]
-        FR["fetch_roads.py"]
+        FR["fetch_roads.py &<br/>fetch_places.py"]
         FM["fetch_rain.py"]
-        BG["build_grid.py<br/>resample 30 m, 3x3 median"]
-        CFG["write_config.py<br/>.env to config.js"]
+        BG["build_grid.py<br/>30 m grid, 3x3 median"]
+        BV["build_validation*.py"]
+        CFG["write_config.py"]
     end
 
     subgraph WD["web/data/ (served JSON)"]
-        GJ["grid.json"]
-        RJ["roads.json, labels.json,<br/>marsh.json"]
+        GJ["grid.json & area.json"]
+        RJ["roads.json, labels.json,<br/>marsh.json, places.json"]
         RN["rain.json"]
+        VJ["validation.json &<br/>validation_zones.json"]
     end
 
     subgraph BR["Browser (web/js/)"]
-        VW["viewer.js<br/>Cesium + Google tiles"]
-        TR["terrain.js<br/>10x elevation slab"]
-        RA["rain.js<br/>D8 rolling drops"]
-        PW["pooling.worker.js<br/>pooling-core.js<br/>Priority-Flood"]
-        RD["roads.js<br/>draped water + roads"]
-        MN["main.js<br/>panel, REPLAY, orchestration"]
+        VW["viewer.js & terrain.js<br/>Cesium + 10x slab"]
+        RB["road-burn.js &<br/>pooling.worker.js<br/>Static Priority-Flood"]
+        FW["flow.worker.js<br/>Time-step shallow water"]
+        RD["roads.js & rain.js<br/>Draped flood + D8 drops"]
+        VL["validation.js<br/>Known spots scoring"]
+        OV["shell.js, radar.js, search.js,<br/>streetview.js, spot-card.js"]
+        MN["main.js<br/>Controls & Replay tour"]
     end
 
-    OT --> FD --> BG
-    OSM --> FR --> BG
+    OT --> FD --> BG --> GJ
+    OSM --> FR --> BG --> RJ
     OM --> FM --> RN
-    BG --> GJ
-    BG --> RJ
-    CFG -. API key .-> VW
-    GT --> VW
-    GJ --> TR
-    GJ --> RA
-    GJ --> PW
-    PW --> RD
-    RJ --> RD
+    GCC --> BV --> VJ
+    CFG -. "API key" .-> VW
+    LIVE --> VW
+    LIVE --> OV
+    GJ --> VW & RB & FW
+    RJ --> RB & RD & OV
     RN --> MN
-    VW --> MN
-    TR --> MN
-    RA --> MN
-    RD --> MN
+    VJ --> VL
+    RB --> RD & VL
+    FW --> RD
+    VW & RD & VL & OV --> MN
 ```
 
-`story.html` is separate: it loads `grid.json`, `roads.json`, `labels.json` and `marsh.json` itself and runs the same `pooling.worker.js` with Three.js instead of Cesium.
+### The Two Water Models
 
-### The water model, in plain words
+Both models run off the main thread in Web Workers (`Float32Array` grids):
 
-1. **A height grid.** The radar elevation data is resampled to a regular grid of 30 m cells (289 × 369 cells for the study area) and lightly smoothed with a 3×3 median filter to take the edge off rooftops and trees.
-2. **Drops roll downhill (D8).** Each falling drop lands on a cell, then repeatedly moves to whichever of its 8 neighbours is steepest downhill, like a marble. When there is no lower neighbour it has reached a hollow and stops. This is the animation you see in step 5.
-3. **Priority-Flood finds the low spots.** The Priority-Flood algorithm (Barnes, Lehman & Mulla, 2014) works out, for every cell, the level that water would reach before it spilled over the rim of its hollow. Where that level is above the ground, the cell sits inside a hollow, and the difference is the depth when the hollow is full.
-4. **Rain is converted to volume and routed.** Every cell yields `rainfall (mm) × runoff coefficient (0.8) × cell area` of water. That water follows the same D8 downhill path into a hollow. Each hollow fills from its lowest point upward, and once it is full the surplus spills on to the next hollow downstream. Cells beyond the edge of the grid count as the outlet (the sea, effectively).
-5. **Draw it.** Cells holding more than 5 cm of water are drawn on the slab, and more than 8 cm in the draped view. Road segments are coloured by the depth under their midpoint, and the kilometre stat adds up every segment deeper than 15 cm.
+1. **Static Mode (default — `pooling-core.js` + `pooling.worker.js`):**
+   - **Terrain & road burn:** Starts from the `289 × 369` 30 m `3×3` median-filtered DEM (`grid.json`). On `google3d.html`, `road-burn.js` lowers OSM road cells by `roadBurnM` (`1.0 m`) so water channels along streets rather than getting trapped behind rooftop bumps.
+   - **Priority-Flood:** Finds every cell's depression spill elevation (`filled[i]`) using a binary Min-Heap (Barnes et al., 2014), treating grid boundaries as outlets.
+   - **D8 catchment routing & level-pool filling:** Each cell generates `rainfall (mm) / 1000 × runoffCoeff (0.8) × cell area` of water, routed along D8 steepest descent into connected depressions. Each basin fills horizontally from its lowest cell upward via binary search; once full, depth caps at the basin's spill level (excess volume does not cascade downstream into further basins).
+2. **Time-Step Mode (`flow-core.js` + `flow.worker.js`):**
+   - Steps through the selected preset's hourly rainfall series (`60` sub-steps per hour) using an explicit 4-neighbour water-surface flux rule on the unburned DEM heights.
+   - Drains freely through 4 cells representing the **Okkiyam Madavu** outlet channel to Buckingham Canal (`outletCells` in `config/area.json`), unless **Marsh full (block Okkiyam outlet)** is checked.
+   - Streams hourly depth snapshots back to the draped water and road layers (downsampling to every 2nd hour if snapshots exceed 50 MB).
 
-The heavy part (steps 3–4) runs in a Web Worker so the page stays responsive when you move the slider.
-
-### Limitations (read this)
-
-- **A visualisation, not an engineering flood model.** It is not calibrated. The VALIDATE button compares it with 167 known waterlogging spots from the Greater Chennai Corporation (see `docs/scores.md`); the hit rates there are low (32-44%).
-- **No drains, pumps, culverts, canals or tanks.** Chennai's real drainage network is not in the data, so the model cannot show water leaving through it.
-- **Static pooling.** The water depth is computed once from the *total* rain of the selected event. It does not evolve hour by hour. The hourly rain series only draws the chart and its playhead.
-- **One runoff coefficient (0.8) everywhere.** No soil, land-cover, infiltration or evaporation.
-- **The 30 m DEM is a surface model.** Copernicus GLO-30 measures the top of whatever is there: rooftops, tree canopy and so on, not bare ground. The median filter softens this but does not remove it, so dense built-up areas can show fake hollows or ridges.
-- **Coarse rain data.** The rain presets come from a reanalysis model (roughly 11–25 km cells), which averages over a large area and tends to under-record short, intense downpours. Presets are labelled accordingly in the app.
-- **Two different height sources.** The flood layers are computed from the DEM, while the buildings you see underneath come from Google's separate 3D data. They are not guaranteed to line up exactly.
-
-### Rain presets
-
-These come from `web/data/rain.json`:
-
-| Preset | Total | Hourly steps | Source |
-|---|---:|---:|---|
-| Cyclone Michaung (Dec 2023) | 257.7 mm | 120 | Open-Meteo archive (reanalysis) |
-| Chennai floods (Nov–Dec 2015) | 142.1 mm | 96 | Open-Meteo archive (reanalysis) |
+Cells deeper than `5 cm` are rendered on the slab (`pooling.js`), cells deeper than `8 cm` are draped on the 3D map (`roads.js`), and road segments whose midpoint exceeds `15 cm` are coloured and summed into the flooded-kilometre readout.
 
 ---
 
-## Quick start
+## Validation & Limitations
 
-### Prerequisites
+The **Known spots** layer (`validation.js`) and `node scripts/score_presets.mjs` score the static model against **167 GCC waterlogging/inundation points** and **7,453 rasterised GCC flood-zone polygons** inside the study box. Validation datasets are strictly for scoring and never feed the water model.
 
-| Need | Why | Notes |
-|---|---|---|
-| **Python 3.10+** | Config and data scripts | Developed on 3.12. |
-| **Node.js** | Dev server and unit test | Optional: `python scripts/serve.py` works without it. Developed on Node 22. |
-| **A WebGL2 browser** | The 3D view | Developed and tested in a Chromium-based browser. Turn on hardware acceleration. |
-| **Google Maps API key** | Photorealistic 3D Tiles | Needs a Google Cloud project with **billing enabled** and **Map Tiles API** switched on. Without it the main page falls back to Esri satellite imagery and `story.html` still works. |
-| **OpenTopography API key** | Only to re-download the DEM | Free key from OpenTopography. Not needed to run the app: the prepared data is already in `web/data/`. |
+### Current Reality-Check Scores ([docs/scores.md](docs/scores.md))
 
-### 1. Install
+| Rain preset (Open-Meteo ERA5) | Total rain | Spot hits (of 167) | Spot hit rate | Avg depth error (71 pts) | Very High/High zones flooded | Very Low zones flooded |
+|---|---:|---:|---:|---:|---:|---:|
+| **Cyclone Michaung (Dec 2023)** | 257.7 mm (120 h) | 84 | 50% | 37 cm | 34% | 14% |
+| **Chennai Floods (Nov–Dec 2015)** | 142.1 mm (96 h) | 73 | 44% | 31 cm | 21% | 10% |
 
-```bash
-# from the project folder
-python -m venv .venv
+### Key Limitations
 
-# activate it
-#   Windows PowerShell:  .venv\Scripts\Activate.ps1
-#   macOS / Linux:       source .venv/bin/activate
+- **No stormwater drains, culverts, canals, or pumps:** Chennai's drainage infrastructure is not modelled (aside from the 4-cell Okkiyam Madavu sink in time-step mode).
+- **30 m surface model (DSM), not bare earth (DTM):** Copernicus GLO-30 includes rooftops, flyovers, and tree canopy. The `3×3` median filter and `1.0 m` road burn soften this, but road burning is a trade-off: it lifts road-point hits (`37% → 50%`) while slightly lowering flood-zone recall (`36% → 34%`) and increasing reported flooded road length.
+- **Static vs. Time-step differences:** Static mode applies `roadBurnM: 1.0` and caps full basins at their spill height; time-step mode currently runs on unburned terrain heights with a simplified explicit flux scheme and uncalibrated outlet capacity (`outletCapacityM3h: null`).
+- **Uniform runoff (`0.8`):** No spatially varying land cover, soil infiltration, evaporation, or tidal backwater.
+- **Coarse reanalysis rainfall:** Open-Meteo ERA5 presets average over ~11–25 km cells at a single centre point (`12.94 °N, 80.23 °E`), under-recording intense localised cloudbursts.
+- **Separate 3D height sources:** Flood depths come from the `EGM2008` DEM, while buildings underneath come from Google Photorealistic 3D Tiles (WGS84 ellipsoid), so exact alignment is not guaranteed.
 
-pip install -r requirements.txt
-```
+---
 
-### 2. Add your keys
+## Quick Start
 
-Create a file named `.env` in the project root (it is git-ignored — never commit it):
-
-```ini
-GOOGLE_MAPS_KEY=your_google_maps_api_key_here
-OPENTOPO_KEY=your_opentopography_api_key_here
-```
-
-Then write the browser config (this creates `web/js/config.js`, also git-ignored, and copies `config/area.json` to `web/data/area.json`):
+Prepared data is already committed in `web/data/`. To launch immediately with **zero API keys and no `npm install`**:
 
 ```bash
-python scripts/write_config.py
-```
+# Node.js (auto port fallback starting at 8765):
+node server.js
 
-Because the key ends up in a browser file, **restrict it** in Google Cloud: under *Credentials → your key → Application restrictions → Websites* add `http://localhost:8765/*`, and under *API restrictions* allow only **Map Tiles API**.
-
-### 3. Run
-
-```bash
-npm start
-# or, without Node:
+# Or Python 3 standard library only:
 python scripts/serve.py
 ```
 
 Open:
 
-- Main page (Google 3D, controls, REPLAY): <http://localhost:8765/google3d.html>
-- Keyless Three.js page: <http://localhost:8765/story.html>
+- **Main 3D page:** <http://localhost:8765/google3d.html> *(falls back to Esri satellite imagery if no Google key is configured)*
+- **Keyless Three.js story page:** <http://localhost:8765/story.html>
 
-`npm start` uses the next free port (8766, 8767 …) if 8765 is busy and prints the address it chose, so use that address. Set `PORT` to choose your own (PowerShell: `$env:PORT=9000; npm start`). `serve.py` takes the port as an argument: `python scripts/serve.py 9000`.
-
-**First load is slow.** Google streams the 3D tiles on demand, so give it 20–40 seconds on first load before judging the 3D view.
-
-> Use `npm start` or `scripts/serve.py` rather than plain `python -m http.server`. The standard Python server sends no cache headers, so browsers may keep running an old copy of the JavaScript after you edit it.
-
-### 4. (Optional) Rebuild the data
-
-The repository already contains the prepared files in `web/data/`. To re-download everything or change the study area:
-
-```bash
-python scripts/fetch_dem.py       # Copernicus GLO-30 DEM    -> data/raw/dem_COP30.tif  (needs OPENTOPO_KEY)
-python scripts/fetch_roads.py     # OSM roads, labels, marsh -> data/raw/*.geojson
-python scripts/fetch_rain.py      # two real rain events     -> web/data/rain.json
-python scripts/fetch_places.py    # road-sign pins from OSM  -> web/data/places.json
-python scripts/build_grid.py      # grid, roads, labels, marsh -> web/data/*.json
-python -I scripts/build_validation.py  # known flood points (data/validation/) -> web/data/validation.json
-python -I scripts/build_validation_zones.py  # flood-zone polygons -> web/data/validation_zones.json
-node scripts/score_presets.mjs    # score every rain preset -> docs/scores.md
-```
-
-Run them in that order. `fetch_dem.py --demtype SRTMGL1_E` fetches a different DEM; `build_grid.py --dem <path>` points to a different file.
-
-### 5. (Optional) Run the unit test
-
-```bash
-npm test
-```
-
-This runs `web/test/pooling.test.mjs`, which checks the heap, Priority-Flood and the depth calculation. `web/test/test-pooling.html`, `test-rain.html` and `test-roads.html` are interactive test pages you open from the running server (for example `http://localhost:8765/test/test-pooling.html`).
-
----
-
-## Data sources and attribution
-
-| Data | Provider | Licence / terms | Attribution to show |
-|---|---|---|---|
-| 3D city imagery (live) | **Google Photorealistic 3D Tiles** (Map Tiles API) | [Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies) and the Google Maps Platform terms | Attribution comes back with each tile and must be shown in a line, usually along the bottom. Use the **Google Maps logo** (or the words "Google Maps" where space is tight), unmodified and not covered by any other logo. The viewer shows it automatically. Google's rules also say you may not pre-fetch, store, bulk-download or derive content from the tiles, and that they are for map visualisation only. |
-| Terrain heights (DEM) | **Copernicus GLO-30**, distributed by **OpenTopography** | Copernicus licence (free to the general public; see the [dataset page](https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.032021.4326.1)) | © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Cite: *European Space Agency (2024). Copernicus Global Digital Elevation Model. Distributed by OpenTopography.* <https://doi.org/10.5069/G9028PQB> |
-| Roads, localities, marsh outline | **OpenStreetMap**, fetched via the Overpass API | [Open Database Licence (ODbL)](https://www.openstreetmap.org/copyright) | "© OpenStreetMap contributors" (or "OpenStreetMap" linking to <https://www.openstreetmap.org/copyright>); see the [attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines). `roads.json`, `labels.json` and `marsh.json` contain data derived from OSM, so the ODbL attribution and share-alike terms apply to them. |
-| Historical rain | **Open-Meteo** historical weather API (ERA5 / ERA5-Land reanalysis) | [CC BY 4.0](https://open-meteo.com/en/terms). The free API is for non-commercial use. | Credit Open-Meteo and cite: *Zippenfenig, P. (2023). Open-Meteo.com Weather API.* <https://doi.org/10.5281/ZENODO.7970649>. Open-Meteo's published acknowledgement for the Copernicus data: "Generated using Copernicus Climate Change Service information 2022." See the [historical API page](https://open-meteo.com/en/docs/historical-weather-api). |
-| Live rain radar | **RainViewer** | Free for personal and educational use only | "Weather data by RainViewer", linking to <https://www.rainviewer.com/> |
-| Street View panel | **Google Maps JavaScript API** | Google Maps Platform terms (billed; enable the API and billing for your key) | Google logo and credits shown by the panorama |
-| Fallback map imagery | **Esri World Imagery** | Esri terms | Shown only when Google tiles are unavailable. The credit text comes from the service and is displayed by Cesium. |
-
-**Libraries and fonts:** [CesiumJS](https://github.com/CesiumGS/cesium) 1.117 (Apache-2.0), [Three.js](https://threejs.org/) r160 (MIT), and the Oswald and Fira Code fonts from Google Fonts (SIL Open Font Licence). All are loaded from CDNs, pinned to those versions.
-
-**Be clear in your own UI which part is Google's.** The water, roads and statistics are this project's model and are *not* Google data. Google's policy asks hybrid scenes to say plainly which part comes from Google Maps.
-
----
-
-## Project structure
-
-```
-Neer-Vazhi/
-├── config/
-│   └── area.json             # study area + simulation settings (source copy)
-├── data/
-│   └── validation/           # (empty) reserved for ground-truth flood points
-├── docs/
-│   ├── google3d.png          # README screenshots
-│   └── story.png
-├── scripts/
-│   ├── write_config.py       # .env -> web/js/config.js, and copies area.json into web/data/
-│   ├── make_config.py        # same config.js step, without the area.json copy
-│   ├── fetch_dem.py          # OpenTopography COP30 -> data/raw/dem_COP30.tif
-│   ├── fetch_roads.py        # Overpass -> data/raw/roads.geojson, labels.geojson
-│   ├── build_validation.py   # data/validation/*.kml -> web/data/validation.json (points inside the box)
-│   ├── build_validation_zones.py # GCC flood-zone polygons -> 30 m raster for scoring
-│   ├── score_presets.mjs     # runs the model per rain preset, writes docs/scores.md
-│   ├── fetch_rain.py         # Open-Meteo archive -> web/data/rain.json
-│   ├── fetch_places.py       # OpenStreetMap -> web/data/places.json (road-sign pins)
-│   ├── build_grid.py         # DEM + OSM -> web/data/{grid,roads,labels,marsh}.json
-│   ├── validate_gcc.py       # placeholder for validation against flood points
-│   └── serve.py              # no-cache dev server (stdlib only)
-├── web/
-│   ├── google3d.html         # MAIN PAGE: Cesium + Google 3D Tiles, controls, REPLAY
-│   ├── story.html            # keyless Three.js version (no Google key needed)
-│   ├── index.html            # older entry page, not linked from the current pages
-│   ├── css/style.css         # styles for google3d.html
-│   ├── data/                 # prepared data the browser loads
-│   │   ├── area.json         #   copy of config/area.json
-│   │   ├── grid.json         #   30 m height grid (289 x 369)
-│   │   ├── roads.json        #   OSM road lines
-│   │   ├── labels.json       #   locality labels
-│   │   ├── places.json       #   road-sign pin positions (OSM)
-│   │   ├── marsh.json        #   Pallikaranai marsh outline
-│   │   ├── rain.json         #   rain presets
-│   ├── js/
-│   │   ├── boot-guard.js     # shows load/runtime errors on screen
-│   │   ├── shell.js          # gestures, layer buttons, shareable URL
-│   │   ├── search.js         # place and road search over the local OSM data
-│   │   ├── radar.js          # RainViewer radar overlay and timeline
-│   │   ├── streetview.js     # Street View side panel / bottom sheet
-│   │   ├── place-signs.js    # road-sign pins with the rain at each
-│   │   ├── spot-card.js      # tap the map: road name and rain there
-│   │   ├── road-name.js      # Google Geocoding, else nearest OSM road
-│   │   ├── live-rain.js      # current rain from Open-Meteo
-│   │   ├── connections.js    # "Data connections" status panel
-│   │   ├── google-maps.js    # lazy Maps JavaScript API loader and key errors
-│   │   ├── geo.js            # screen picking, ground height, fetch helper
-│   │   ├── config.js         # GOOGLE_MAPS_KEY (generated, git-ignored)
-│   │   ├── main.js           # panel, REPLAY timeline, orchestration
-│   │   ├── viewer.js         # Cesium viewer, Google tiles, satellite fallback
-│   │   ├── terrain.js        # elevation slab + 10x exaggeration
-│   │   ├── rain.js           # falling/rolling drops (D8)
-│   │   ├── pooling.js        # slab water + worker interface
-│   │   ├── pooling.worker.js # runs the water model off the main thread
-│   │   ├── pooling-core.js   # Priority-Flood and the depth calculation (pure functions)
-│   │   ├── road-burn.js      # lowers terrain along OSM roads (area.json roadBurnM) so water follows streets
-│   │   ├── validation-core.js # hit / wet-area / depth-error scoring (pure functions)
-│   │   ├── validation.js     # VALIDATE button: rings on the map and the score card
-│   │   ├── roads.js          # draped water, marsh and depth-coloured roads
-│   │   └── pooling-plan.md, rain-plan.md    # design notes
-│   └── test/                 # pooling.test.mjs + three test pages
-├── server.js                 # Node dev server (no-cache, port fallback)
-├── package.json              # npm scripts
-├── requirements.txt          # Python dependencies
-└── CLAUDE.md                 # conventions for AI coding agents
-```
-
-Not shown: `.env` (your keys), `.venv/`, `node_modules/` and `data/raw/` (downloaded source files) — all are git-ignored.
+> [!TIP]
+> For **full setup instructions**—including `.env` / Google Cloud API setup (Map Tiles, Street View, Geocoding), running the Next.js wrapper (`npm run dev` / `npm run build && npm start`), rebuilding datasets from scratch, running unit tests (`npm test` and `node web/test/flow.test.mjs`), and troubleshooting—see **[docs/SETUP.md](docs/SETUP.md)**.
 
 ---
 
 ## Configuration
 
-`config/area.json` is read by the Python scripts. The browser reads the copy at `web/data/area.json`, so **after editing it run `python scripts/write_config.py`** to refresh that copy.
+Edit [config/area.json](config/area.json) and run `python scripts/write_config.py` to refresh the browser copy at `web/data/area.json` (and copy to `public/data/area.json` if using Next.js).
 
-| Field | Default | Used by | What it does |
+| Field | Default | Used by | Purpose |
 |---|---:|---|---|
-| `south` | `12.890` | all scripts, browser | Southern edge of the study area (WGS84 latitude). |
-| `west` | `80.190` | all scripts, browser | Western edge (WGS84 longitude). |
-| `north` | `12.990` | all scripts, browser | Northern edge. |
-| `east` | `80.270` | all scripts, browser | Eastern edge. |
-| `cellSizeM` | `30` | `build_grid.py` | Grid cell size in metres. Re-run `build_grid.py` to apply it. |
-| `drops` | `3000` | `main.js` | Number of simultaneous rain drops in REPLAY. Lower it on slower machines. |
-| `runoffCoeff` | `0.8` | `main.js` | Fraction of rain that becomes runoff (0–1). |
-| `exaggeration` | `10` | *not wired up yet* | Reserved. The 10× slab exaggeration is currently a constant in `web/js/terrain.js` (`TARGET_EXAG`). |
-
-The four bounds can also be given nested as `"bbox": { "south": …, "west": …, "north": …, "east": … }`; the scripts accept both layouts.
-
-Other values live in code: the rainfall slider range (0–500 mm) in `google3d.html`, and the fall height, speed and roll speed of the drops at the top of `web/js/rain.js`.
-
----
-
-## Costs and limits
-
-- **Google Photorealistic 3D Tiles** are a paid Google Maps Platform service with a free monthly allowance. Each page view streams many tile requests. See Google's current [Map Tiles API usage and billing](https://developers.google.com/maps/documentation/tile/usage-and-billing) page for what is charged, and set a **budget alert** (Billing → Budgets & alerts) so a loop or a shared link can't surprise you. Google does not allow caching or pre-fetching of the tiles.
-- **OpenTopography** needs a free API key and applies its own rate limits; see [opentopography.org/developers](https://opentopography.org/developers). You only hit it when you re-run `fetch_dem.py`.
-- **Overpass API** is a shared public service. `fetch_roads.py` makes a few requests and waits 30 seconds and retries once on HTTP 429, 502 or 504; please be gentle. See the [usage policy](https://wiki.openstreetmap.org/wiki/Overpass_API).
-- **Open-Meteo** free access is for non-commercial use within its published daily limits; see the [terms](https://open-meteo.com/en/terms).
+| `south`, `west`, `north`, `east` | `12.89`, `80.19`, `12.99`, `80.27` | Python scripts, browser | Study area bounds (WGS84 degrees). Also accepts a nested `bbox` object. |
+| `cellSizeM` | `30` | `build_grid.py` | Grid cell size in metres (re-run `build_grid.py` to apply). |
+| `drops` | `3000` | `main.js`, `rain.js` | Simultaneous raindrops animated during the Replay tour. |
+| `runoffCoeff` | `0.8` | `main.js`, workers, scorers | Fraction of rainfall converted to runoff (`0–1`). |
+| `roadBurnM` | `1.0` | `pooling.js`, `score_presets.mjs` | Metres terrain is lowered along OSM road cells in static mode (`0` disables). |
+| `outletCells` | `[71284, 71285, 71573, 71574]` | `main.js`, `flow.worker.js` | Flat grid indices for the Okkiyam Madavu outlet in time-step mode. |
+| `outletCapacityM3h` | `null` | *reserved* | Planned outlet capacity cap (not yet wired in `flow-core.js`). |
+| `marshFull` | `false` | `main.js`, `flow.worker.js` | Default state for blocking the Okkiyam outlet in time-step mode. |
+| `exaggeration` | `10` | *reserved* | Not yet wired—`terrain.js` currently uses constant `TARGET_EXAG = 10`. |
+| `pinPlaces`, `pinSearchBox` | 14 South Chennai places | `fetch_places.py` | OSM queries for road-sign pin coordinates and Tamil names (display only). |
+| `rainBands` | `[0.1, 2.5, 7.6, 50]` | `live-rain.js` | Rain-rate thresholds (mm/h) for live pin colour bands (display only). |
 
 ---
 
-## Troubleshooting
+## Data Sources & Attribution
 
-**The page shows a red box.** The page reports its own load errors. Read it: it names the file or library that failed, and it also appears if loading takes more than 25 seconds.
+Full download dates, exact queries, and provenance notes live in [data/SOURCES.md](data/SOURCES.md).
 
-**Black or empty 3D view.**
-- Wait 20–40 seconds for the first tiles.
-- Check that hardware acceleration is on in your browser, and that WebGL works (visit <https://get.webgl.org>).
-- Check for a red box (above). If it mentions `cdn.jsdelivr.net`, a network, VPN or ad/content blocker is stopping the Cesium or Three.js download.
-- Press `F12` → Console for details.
+| Data / Service | Provider | Terms & Attribution |
+|---|---|---|
+| **3D city imagery (live)** | Google Photorealistic 3D Tiles (Map Tiles API) | [Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies). Billed service; no caching, pre-fetching, or deriving model data from tiles. Google attribution is shown automatically by Cesium. |
+| **Terrain DEM** | Copernicus GLO-30 via OpenTopography | Copernicus licence ([dataset metadata](https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.032021.4326.1)). © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018. Cite: *ESA (2024), doi:10.5069/G9028PQB*. |
+| **Roads, labels, wetland, pins** | OpenStreetMap (Overpass API) | [ODbL](https://www.openstreetmap.org/copyright) — "© OpenStreetMap contributors". Derived JSON files carry ODbL terms. |
+| **Historical & live rain** | Open-Meteo Archive & Forecast APIs | [CC BY 4.0](https://open-meteo.com/en/terms) (free tier non-commercial). Cite: *Zippenfenig, P. (2023), doi:10.5281/ZENODO.7970649*. Contains Copernicus Climate Change Service (ERA5) information. |
+| **Validation points & zones** | Greater Chennai Corporation via [OpenCity](https://opencity.in) | Scoring only (never model inputs). Check source dataset licences on OpenCity before redistributing raw KMLs. |
+| **Live rain radar** | [RainViewer](https://www.rainviewer.com/) | Free for personal/educational use; display only. Attribution: "Weather data by RainViewer". |
+| **Street View & Geocoding** | Google Maps JavaScript API | Google Maps Platform terms (billed). Display/road naming only; never model inputs. |
+| **Fallback imagery** | Esri World Imagery | Used only when Google 3D Tiles are unavailable. |
 
-**Stuck on "Initializing 3D water model…" (`story.html`).** The loader turns into an error message if a file fails or the water worker fails. If you see the loader and nothing else, hard-refresh with `Ctrl+Shift+R` and use `npm start` or `python scripts/serve.py` (see the cache note above).
+**Libraries & Fonts:** [CesiumJS](https://github.com/CesiumGS/cesium) 1.117 (Apache-2.0) and [Three.js](https://threejs.org/) r160 (MIT) via jsDelivr CDN; `DM Mono`, `Instrument Serif`, and `Noto Serif Tamil` fonts in `web/` (`Oswald` and `Fira Code` in the Next.js wrapper `app/layout.js`) via Google Fonts (SIL OFL).
 
-**403 errors, and a small notice about "3D buildings unavailable".**
-- The Google key is rejected. The most common cause is that **billing is not enabled** on the project, or **Map Tiles API is not enabled**.
-- Next check: the key's *API restrictions* include Map Tiles API, and its *website restrictions* include the exact address and port you opened (for example `http://localhost:8765/*`). If the server moved to port 8766, add that too.
-- Changes can take a few minutes to apply.
-- Meanwhile the main page keeps working on Esri satellite imagery.
+> [!NOTE]
+> Flood water, road colouring, validation rings, and km statistics are generated by Neer Vazhi's own model and are **not** Google data.
 
-**Blank page when double-clicking an `.html` file, or CORS errors.** The pages use JavaScript modules and `fetch()`, which browsers block for `file://` addresses. Always open them through the local server (`http://localhost:…`).
+---
 
-**`Failed to load resource … ERR_CONNECTION_CLOSED` for `.glb` tile files.** An occasional dropped connection from Google's tile servers. Cesium retries on its own and the view recovers; it is not a bug in the app.
+## Project Structure
 
-**`Address already in use` / a different port.** Something else holds 8765. `npm start` moves to the next port automatically; for `serve.py` pass another port. Remember to allow that port in the key's website restrictions.
-
-**`ModuleNotFoundError: dotenv` or `scipy`.** Install the requirements: `pip install -r requirements.txt` inside your virtual environment.
-
-**`fetch_dem.py` says the key is missing or bad (HTTP 401).** Check `OPENTOPO_KEY` in `.env`.
-
-**Roads don't show on an unusual graphics setup.** The draped road layer needs the browser's depth-texture support; it is skipped with no error if the browser lacks it.
+```text
+Neer-Vazhi/
+├── app/                        # Next.js App Router wrapper (embeds public/google3d.html & story.html)
+├── config/
+│   └── area.json               # Study bbox, model parameters, pin definitions, assumption _notes
+├── data/
+│   ├── SOURCES.md              # Provenance ledger for every dataset & runtime service
+│   ├── raw/                    # Downloaded DEM & OSM GeoJSONs (git-ignored)
+│   └── validation/             # GCC flood KMLs (scoring only, never model inputs)
+├── docs/
+│   ├── SETUP.md                # Full setup, API key, Next.js, data-rebuild & troubleshooting guide
+│   ├── RESOURCES_AND_ROADMAP.md # Hydrology/GIS concept map, datasets & upgrade roadmap
+│   ├── scores.md / scores.json # Reality-check validation & model comparison outputs
+│   ├── google3d.png, story.png # README screenshots
+├── lib/                        # Legacy copies of viewer/terrain/rain/pooling/roads modules
+├── public/                     # Static mirror of web/ served by Next.js
+├── scripts/
+│   ├── write_config.py         # .env -> web/js/config.js + copies area.json -> web/data/area.json
+│   ├── make_config.py          # .env -> web/js/config.js only (npm run config)
+│   ├── fetch_dem.py            # OpenTopography COP30/SRTM -> data/raw/dem_*.tif
+│   ├── fetch_roads.py          # Overpass -> data/raw/{roads,labels}.geojson
+│   ├── fetch_rain.py           # Open-Meteo archive -> web/data/rain.json
+│   ├── fetch_places.py         # Overpass -> web/data/places.json
+│   ├── build_grid.py           # DEM + OSM -> web/data/{grid,roads,labels,marsh}.json
+│   ├── build_validation.py     # data/validation/*.kml -> web/data/validation.json
+│   ├── build_validation_zones.py # GCC flood-zone KML -> web/data/validation_zones.json
+│   ├── score_presets.mjs       # Runs static model vs GCC validation -> docs/scores.md
+│   ├── compute_scores.mjs      # Compares static vs time-step stats -> docs/scores.json
+│   ├── validate_gcc.py         # Legacy validation stub (superseded by score_presets.mjs)
+│   └── serve.py                # No-cache Python dev server for web/ (stdlib only)
+├── web/
+│   ├── google3d.html           # Main CesiumJS + Google 3D Tiles app
+│   ├── story.html              # Keyless Three.js stylised 3D view
+│   ├── index.html              # Legacy entry page (unlinked)
+│   ├── css/                    # style.css, places.css
+│   ├── data/                   # Served JSON files (area, grid, roads, labels, marsh, places, rain, validation*)
+│   ├── js/                     # ES modules (main, viewer, terrain, rain, pooling*, flow*, road-burn,
+│   │                           #   roads, validation*, shell, search, radar, streetview, place-signs,
+│   │                           #   spot-card, road-name, live-rain, connections, google-maps, geo, boot-guard)
+│   └── test/                   # pooling.test.mjs, flow.test.mjs, interactive HTML test pages
+├── server.js                   # Zero-dependency Node.js dev server for web/ (no-cache, port fallback)
+├── next.config.js              # Next.js configuration
+├── package.json                # npm scripts & Next.js/React/Three dependencies
+├── requirements.txt            # Python dependencies (requests, numpy, rasterio, python-dotenv, scipy)
+└── CLAUDE.md                   # AI coding agent conventions & Phase 2 data rules
+```
 
 ---
 
 ## Roadmap
 
-- [ ] **Validation layer.** Compare modelled pooling against recorded flood points (for example Greater Chennai Corporation inundation points placed in `data/validation/`) and report a hit rate. `scripts/validate_gcc.py` is the starting stub.
-- [ ] **Time-stepping water.** Use the hourly rain series so water rises, spills and drains over the event instead of one static result.
-- [ ] **Drains and outlets.** Add the stormwater network, culverts, canals and river mouths as sinks.
-- [ ] **Better ground.** Reduce rooftop and tree effects in the DEM, and vary the runoff coefficient by land cover.
-- [ ] **Tidy-up.** Wire `exaggeration` into the code, and remove the legacy stepper modules and `index.html`.
+- [x] **Validation layer:** GCC waterlogging point & flood-zone raster scoring (`validation.js`, `score_presets.mjs`, `docs/scores.md`).
+- [x] **Initial time-stepping model:** Hourly cellular routing (`flow-core.js`, `flow.worker.js`) with Okkiyam Madavu outlet and *Marsh full* toggle.
+- [ ] **Calibrated hydrodynamics & drainage:** Replace heuristic flux stepping with double-buffered local-inertial routing (Manning's $n$, CFL stability), add stormwater drains/canals, and apply terrain conditioning consistently across modes.
+- [ ] **Bare-earth terrain & land cover:** Move from Copernicus GLO-30 DSM to a bare-earth DTM (e.g. FABDEM) and vary runoff by land cover (e.g. ESA WorldCover).
+- [ ] **Architecture tidy-up:** Consolidate `web/`, `public/`, `app/`, and `lib/` into a single source of truth, wire `exaggeration` from `config/area.json`, and remove `web/index.html` and `scripts/validate_gcc.py`.
+
+See [docs/RESOURCES_AND_ROADMAP.md](docs/RESOURCES_AND_ROADMAP.md) for the detailed technical upgrade path and learning resources.
 
 ---
 
-## Credits and licence
+## Credits
 
-- Water-routing methods: *Barnes, R., Lehman, C., Mulla, D. (2014), "Priority-flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models", Computers & Geosciences 62, 117–127.* <https://doi.org/10.1016/j.cageo.2013.04.024>, and the classic D8 steepest-descent flow-direction method.
-- Data: Google, ESA / Copernicus (DLR, Airbus) via OpenTopography, OpenStreetMap contributors, Open-Meteo and the Copernicus Climate Change Service — see [Data sources and attribution](#data-sources-and-attribution).
-- Built with [CesiumJS](https://github.com/CesiumGS/cesium) and [Three.js](https://threejs.org/).
-
-**Licence:** MIT, as declared in `package.json`. (A separate `LICENSE` file has not been added yet.) The licence covers this project's code only. The data and services above keep their own terms.
-
----
-
-## Recording the hero GIF
-
-The top image is a still screenshot. To replace it with a GIF of REPLAY:
-
-1. Start the app (`npm start`), open the main page and wait until the 3D tiles have loaded.
-2. Record the browser window with a screen recorder such as ScreenToGif (Windows) or Kap (macOS). Click **REPLAY** and record about 45 seconds. For a smaller file, use a window of about 1280 × 720 and 12–15 frames per second.
-3. Export as GIF (keep it under about 10 MB) and save it as `docs/replay.gif`.
-4. In this file, change `docs/google3d.png` in the first image to `docs/replay.gif` and delete the `TODO` comment under it.
+- **Hydrological methods:** Barnes, R., Lehman, C., Mulla, D. (2014), *"Priority-flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models"*, Computers & Geosciences 62, 117–127 (<https://doi.org/10.1016/j.cageo.2013.04.024>), and D8 steepest-descent flow routing.
+- **Engines:** Built with [CesiumJS](https://github.com/CesiumGS/cesium) and [Three.js](https://threejs.org/).
+- **Data:** Google, ESA / Copernicus (DLR, Airbus) via OpenTopography, OpenStreetMap contributors, Open-Meteo, RainViewer, Esri, and Greater Chennai Corporation data via OpenCity.
