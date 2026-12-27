@@ -216,6 +216,8 @@ Neer-Vazhi/
 ├── docs/
 │   ├── SETUP.md                # Full setup, API key, Next.js, data-rebuild & troubleshooting guide
 │   ├── RESOURCES_AND_ROADMAP.md # Hydrology/GIS concept map, datasets & upgrade roadmap
+│   ├── CHAT_NOTES_AND_ANALYSIS.md # Full project review, data acquisition guide, README audit & study prompt
+│   ├── NEER_VAZHI_DATA_GUIDE.pdf # Live-verified data links, download steps & project destruction analysis
 │   ├── scores.md / scores.json # Reality-check validation & model comparison outputs
 │   ├── google3d.png, story.png # README screenshots
 ├── lib/                        # Legacy copies of viewer/terrain/rain/pooling/roads modules
