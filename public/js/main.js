@@ -28,6 +28,7 @@ import {
   addBoundingBoxOutline,
   animateBoundingBoxOutline,
   flyToStudyArea,
+  setTilesPerformanceMode,
 } from './viewer.js';
 import {
   initTerrain,
@@ -43,6 +44,7 @@ import {
   start as startRain,
   stop as stopRain,
   isRainRunning,
+  getFps as getRainFps,
 } from './rain.js';
 import {
   initPooling,
@@ -50,7 +52,8 @@ import {
   hidePooling,
 } from './pooling.js';
 import { initShell } from './shell.js';
-import { initValidation, refreshValidation, toggleValidation } from './validation.js';
+import { fetchStormForecast } from './live-rain.js';
+import { computeSafeRoute, renderSafeRoute, flyToSafeRoute } from './safe-route.js';
 import {
   initRoads,
   showRealMapScene,
@@ -72,7 +75,97 @@ let rainPresets = {};
 let currentPresetKey = 'michaung_2023';
 let currentRainfallMm = 0; // set from data/rain.json (real events only)
 let runoffCoeff = 0.8;
-let updateDebounceTimer = null;
+let highTideLocked = false;
+let sliderRafId = 0;
+let sliderUpdateInFlight = false;
+let sliderDirty = false;
+
+// Lazy-loaded validation module (fetched only when user toggles Known spots)
+let validationMod = null;
+let validationInitPromise = null;
+
+// Performance Mode state (manual toggle or auto-detected sustained <20 FPS)
+let performanceMode = false;
+let userPinnedPerfOff = false;
+let rainPausedByPerf = false;
+
+async function ensureValidationLoaded() {
+  if (validationMod) return validationMod;
+  validationInitPromise ??= (async () => {
+    const mod = await import('./validation.js');
+    await mod.initValidation(viewer);
+    validationMod = mod;
+    return mod;
+  })();
+  return validationInitPromise;
+}
+
+function setPerformanceMode(enabled, { auto = false } = {}) {
+  performanceMode = !!enabled;
+  if (!auto) userPinnedPerfOff = !performanceMode;
+
+  if (viewer && !viewer.isDestroyed()) {
+    setTilesPerformanceMode(viewer, performanceMode);
+  }
+
+  if (performanceMode) {
+    if (isRainRunning()) {
+      rainPausedByPerf = true;
+      stopRain();
+    }
+  } else if (rainPausedByPerf) {
+    rainPausedByPerf = false;
+    if (isTerrainVisible()) startRain();
+  }
+
+  const btn = document.getElementById('btn-perf-mode');
+  if (btn) {
+    btn.classList.toggle('active', performanceMode);
+    btn.setAttribute('aria-pressed', String(performanceMode));
+    btn.textContent = performanceMode
+      ? (auto ? 'Performance mode: Auto' : 'Performance mode: ON')
+      : 'Performance mode';
+  }
+
+  window.dispatchEvent(new CustomEvent('performance-mode-change', {
+    detail: { enabled: performanceMode, auto },
+  }));
+  return performanceMode;
+}
+
+/** Auto-detects sustained <20 FPS active rendering (render time >50 ms) without false triggers when idle. */
+function initAutoPerformanceMonitor(v) {
+  let bootFrames = 0;
+  let preRenderMs = 0;
+  let slowFrameStreak = 0;
+
+  v.scene.preRender.addEventListener(() => {
+    preRenderMs = performance.now();
+  });
+
+  v.scene.postRender.addEventListener(() => {
+    if (bootFrames < 5) { bootFrames++; return; }
+    if (performanceMode || userPinnedPerfOff) { slowFrameStreak = 0; return; }
+    const renderMs = performance.now() - preRenderMs;
+    const rainLowFps = isRainRunning() && getRainFps() > 0 && getRainFps() < 20;
+    if (renderMs > 50 || rainLowFps) {
+      slowFrameStreak++;
+      if (slowFrameStreak >= 12) {
+        slowFrameStreak = 0;
+        setPerformanceMode(true, { auto: true });
+      }
+    } else {
+      slowFrameStreak = 0;
+    }
+  });
+}
+
+function activeTailwaterOpts() {
+  return {
+    outletCells: loadedAreaConfig?.outletCells || [],
+    tailwaterOffsetM: highTideLocked ? (loadedAreaConfig?.highTideTailwaterM ?? 2.0) : 0,
+  };
+}
 
 // ── Time-step mode ─────────────────────────────────────────────────────────
 // 'static' = Priority-Flood (default), 'timestep' = flow.worker.js
@@ -167,10 +260,12 @@ function clearCaption() {
  * Updates live telemetry badge.
  */
 function updateStatsBadge(stats) {
-  refreshValidation(); // re-score the reality-check rings against the new water depth
-  const statRoadKm = document.getElementById('stat-road-km');
-  if (statRoadKm && stats?.floodedRoadKm !== undefined) {
-    statRoadKm.textContent = `${stats.floodedRoadKm} km`;
+  if (validationMod) validationMod.refreshValidation(); // re-score only if Known spots has been loaded
+  if (stats?.floodedRoadKm !== undefined) {
+    const statRoadKm = document.getElementById('stat-road-km');
+    if (statRoadKm) statRoadKm.textContent = `${stats.floodedRoadKm} km`;
+    const pitchRoadKm = document.getElementById('pitch-road-km');
+    if (pitchRoadKm) pitchRoadKm.textContent = `${Number(stats.floodedRoadKm).toFixed(1)} km`;
   }
 }
 
@@ -394,7 +489,8 @@ function getTimelineSteps() {
       caption: 'Let it rain. Every drop runs downhill.',
       durationMs: 5200,
       run: async () => {
-        startRain();
+        if (performanceMode) rainPausedByPerf = true;
+        else startRain();
 
         viewer.camera.flyToBoundingSphere(
           new Cesium.BoundingSphere(targetCenter, 800.0),
@@ -574,6 +670,11 @@ function setupRainControls() {
       currentPresetKey = select.value;
       const p = rainPresets[currentPresetKey];
       if (p) {
+        if (sliderRafId) {
+          cancelAnimationFrame(sliderRafId);
+          sliderRafId = 0;
+        }
+        sliderDirty = false;
         currentRainfallMm = Math.round(p.total_mm);
         if (slider) slider.value = currentRainfallMm;
         if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
@@ -583,6 +684,7 @@ function setupRainControls() {
           await updateRainfall({
             rainfallMm: currentRainfallMm,
             runoffCoeff,
+            ...activeTailwaterOpts(),
             onStatsUpdate: updateStatsBadge,
           });
         }
@@ -590,28 +692,46 @@ function setupRainControls() {
     });
   }
 
-  // 2. Setup Slider
+  // 2. Setup Slider (requestAnimationFrame-coalesced live scrubbing, never queues stale worker runs)
   if (slider) {
     slider.value = currentRainfallMm;
     if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
 
-    slider.addEventListener('input', () => {
+    const flushSliderRainfallUpdate = async () => {
+      sliderRafId = 0;
+      if (!sliderDirty || !viewer) return;
+      sliderDirty = false;
+      sliderUpdateInFlight = true;
+      try {
+        await updateRainfall({
+          rainfallMm: currentRainfallMm,
+          runoffCoeff,
+          ...activeTailwaterOpts(),
+          onStatsUpdate: updateStatsBadge,
+        });
+      } finally {
+        sliderUpdateInFlight = false;
+        if (sliderDirty && !sliderRafId) {
+          sliderRafId = requestAnimationFrame(flushSliderRainfallUpdate);
+        }
+      }
+    };
+
+    const scheduleSliderRainfallUpdate = () => {
+      sliderDirty = true;
+      if (!sliderRafId && !sliderUpdateInFlight) {
+        sliderRafId = requestAnimationFrame(flushSliderRainfallUpdate);
+      }
+    };
+
+    const onSliderEvent = () => {
       currentRainfallMm = parseFloat(slider.value);
       if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
-    });
-    // Rebuilding the flood layers is expensive, so do it on release ('change'), not while dragging.
-    slider.addEventListener('change', () => {
-      clearTimeout(updateDebounceTimer);
-      updateDebounceTimer = setTimeout(async () => {
-        if (viewer) {
-          await updateRainfall({
-            rainfallMm: currentRainfallMm,
-            runoffCoeff,
-            onStatsUpdate: updateStatsBadge,
-          });
-        }
-      }, 160); // debounce: rebuild flood layers once the slider settles, not on every tick
-    });
+      scheduleSliderRainfallUpdate();
+    };
+
+    slider.addEventListener('input', onSliderEvent);
+    slider.addEventListener('change', onSliderEvent);
   }
 
   // Initial draw of chart
@@ -686,12 +806,12 @@ async function initScene() {
     );
     viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
 
-    // 3. Pre-initialize simulation subsystems
+    // 3. Pre-initialize core simulation subsystems (validation is lazy-loaded on click)
     await initTerrain(viewer);
     await initRain(viewer, areaConfig.drops || 3000);
     initPooling(viewer);
     await initRoads(viewer);
-    await initValidation(viewer);
+    initAutoPerformanceMonitor(viewer);
 
     // Trigger initial calculation of road flooding km stat
     await updateRainfall({
@@ -737,8 +857,22 @@ async function initScene() {
 
     const btnValidate = document.getElementById('btn-validate');
     if (btnValidate) {
-      btnValidate.addEventListener('click', () => {
-        btnValidate.classList.toggle('active', toggleValidation());
+      btnValidate.addEventListener('click', async () => {
+        btnValidate.disabled = true;
+        try {
+          const mod = await ensureValidationLoaded();
+          btnValidate.classList.toggle('active', mod.toggleValidation());
+        } finally {
+          btnValidate.disabled = false;
+        }
+      });
+    }
+
+    const btnPerfMode = document.getElementById('btn-perf-mode');
+    if (btnPerfMode) {
+      btnPerfMode.addEventListener('click', () => {
+        btnPerfMode.blur();
+        setPerformanceMode(!performanceMode, { auto: false });
       });
     }
 
@@ -766,10 +900,12 @@ async function initScene() {
     window.skipToEnd = skipToEnd;
     window.toggleWater = toggleWaterLayer;
     window.toggleRoads = toggleRoadsLayer;
+    window.setPerformanceMode = setPerformanceMode;
     if (location.hash.includes('validate') && btnValidate) btnValidate.click(); // deep link: google3d.html#validate
 
-    // 6. Setup time-step controls
+    // 6. Setup time-step & Pitch Mode controls
     setupTimestepControls();
+    setupPitchControls();
 
     // 7. Render initial state immediately so the page is NOT empty on load
     if (!activeOutlineEntity) {
@@ -821,18 +957,20 @@ async function getTerrainGrid() {
  * Starts the flow worker with the current rain preset and streams hourly snapshots.
  * Shows progress in the time-step panel.
  */
-async function runFlowSimulation() {
+async function runFlowSimulation({ showPeak = false, onComplete = null } = {}) {
   if (flowWorkerBusy) return;
 
   const terrainGrid = await getTerrainGrid();
   if (!terrainGrid || !terrainGrid.heights) {
     showErrorMessage('Terrain grid not ready — cannot run time-stepping model.');
+    onComplete?.(null);
     return;
   }
 
   const preset = rainPresets[currentPresetKey];
   if (!preset || !preset.mm) {
     showErrorMessage('No rain preset loaded for time-stepping model.');
+    onComplete?.(null);
     return;
   }
 
@@ -861,20 +999,23 @@ async function runFlowSimulation() {
     } else if (msg.type === 'done') {
       flowWorkerBusy = false;
       flowHourCount = msg.totalHours;
+      const lastIdx = flowSnapshots.reduce((acc, snap, idx) => (snap ? idx : acc), 0);
       const slider = document.getElementById('ts-slider');
-      if (slider) slider.max = flowSnapshots.length - 1;
-      setTimeStepStatus(`Ready — ${flowSnapshots.length} snapshots`);
-      // Show hour 0 immediately
-      showHourSnapshot(0);
+      if (slider) slider.max = lastIdx;
+      setTimeStepStatus(`Ready — ${flowSnapshots.filter(Boolean).length} snapshots`);
+      const targetHour = showPeak ? lastIdx : 0;
+      showHourSnapshot(targetHour).finally(() => onComplete?.(targetHour));
     } else if (msg.type === 'error') {
       flowWorkerBusy = false;
       setTimeStepStatus('Error: ' + msg.message);
+      onComplete?.(null);
     }
   });
 
   flowWorker.addEventListener('error', (err) => {
     flowWorkerBusy = false;
     setTimeStepStatus('Worker error: ' + err.message);
+    onComplete?.(null);
   });
 
   const outletCells = loadedAreaConfig?.outletCells || [];
@@ -1042,7 +1183,156 @@ function setupTimestepControls() {
   const marshFullCheckbox = document.getElementById('ts-marsh-full');
   if (marshFullCheckbox) {
     marshFullCheckbox.addEventListener('change', () => {
+      const pitchLock = document.getElementById('pitch-tide-lock');
+      if (pitchLock) pitchLock.checked = marshFullCheckbox.checked;
       runFlowSimulation();
     });
   }
+}
+
+/**
+ * Wires up Pitch Mode single-card controls:
+ * - Primary CTA: "Live Storm + High Tide -> Safe Route"
+ *   1. Fetches live current/24h forecast rain (3s timeout, cached rain.json fallback)
+ *   2. Applies storm depth + Okkiyam Madavu High Tide tailwater offset in pooling.worker.js
+ *   3. Highlights >15 cm submerged roads in yellow/orange/red and draws a green Safe Route
+ *      (Sholinganallur Junction -> Tidel Park) via Google Routes API (3s timeout + OSM GeoJSON fallback)
+ *   4. Smoothly frames the route & flooded chokepoints and displays the summary badge
+ * - Secondary toggle: "High Tide Lock (Okkiyam Madavu)" (synced with #ts-marsh-full)
+ */
+function setupPitchControls() {
+  const btnCta = document.getElementById('btn-pitch-cta');
+  const pitchLock = document.getElementById('pitch-tide-lock');
+  const pitchStatus = document.getElementById('pitch-status');
+  const routeBadge = document.getElementById('pitch-route-badge');
+  const routeSummary = document.getElementById('pitch-route-summary');
+  const routeMeta = document.getElementById('pitch-route-meta');
+  const tsMarshFull = document.getElementById('ts-marsh-full');
+
+  const showRouteBadge = (route) => {
+    if (!routeBadge || !route) return;
+    const segWord = route.avoidedSegments === 1 ? 'segment' : 'segments';
+    if (routeSummary) {
+      routeSummary.textContent = `Route avoids ${route.avoidedSegments} flooded ${segWord} \u2022 +${route.detourMin} min detour`;
+    }
+    if (routeMeta) {
+      routeMeta.textContent = `Sholinganallur \u2192 Tidel Park (${route.distanceKm.toFixed(1)} km) \u00b7 ${route.source}`;
+    }
+    routeBadge.hidden = false;
+  };
+
+  if (pitchLock) {
+    highTideLocked = Boolean(tsMarshFull?.checked ?? loadedAreaConfig?.marshFull);
+    pitchLock.checked = highTideLocked;
+    pitchLock.addEventListener('change', async () => {
+      highTideLocked = pitchLock.checked;
+      if (tsMarshFull) tsMarshFull.checked = highTideLocked;
+      const tailM = loadedAreaConfig?.highTideTailwaterM ?? 2.0;
+      if (pitchStatus) {
+        pitchStatus.textContent = highTideLocked
+          ? `Applying High Tide Lock (+${tailM.toFixed(1)} m at Okkiyam Madavu)…`
+          : 'Releasing Okkiyam Madavu outlet…';
+      }
+      try {
+        const res = await updateRainfall({
+          rainfallMm: currentRainfallMm,
+          runoffCoeff,
+          ...activeTailwaterOpts(),
+          onStatsUpdate: updateStatsBadge,
+        });
+        if (pitchStatus) {
+          pitchStatus.textContent = highTideLocked
+            ? `High Tide Lock ON (+${tailM.toFixed(1)} m Okkiyam tailwater) · ${currentRainfallMm} mm rain`
+            : `Okkiyam outlet open · ${currentRainfallMm} mm rain`;
+        }
+        if (routeBadge && !routeBadge.hidden && res?.depth) {
+          const route = await computeSafeRoute({
+            depth: res.depth,
+            monsoonSpeedKmh: loadedAreaConfig?.monsoonSpeedKmh ?? 25,
+          });
+          renderSafeRoute(viewer, route.coords);
+          showRouteBadge(route);
+        }
+      } catch (e) {
+        console.warn('[Pitch] High Tide Lock update failed:', e);
+        if (pitchStatus) pitchStatus.textContent = `Update failed: ${e.message}`;
+      }
+    });
+  }
+
+  if (btnCta) {
+    btnCta.addEventListener('click', async () => {
+      btnCta.blur();
+      btnCta.classList.add('busy');
+      btnCta.disabled = true;
+
+      try {
+        // 1. Ensure water & depth-coloured road layers are visible
+        const btnCollects = document.getElementById('btn-collects');
+        const btnRoads = document.getElementById('btn-roads');
+        toggleWaterLayer(true);
+        toggleRoadsLayer(true);
+        btnCollects?.classList.add('active');
+        btnRoads?.classList.add('active');
+
+        // 2. Engage High Tide Lock (Okkiyam Madavu)
+        highTideLocked = true;
+        if (pitchLock) pitchLock.checked = true;
+        if (tsMarshFull) tsMarshFull.checked = true;
+
+        if (pitchStatus) pitchStatus.textContent = 'Fetching live rainfall & computing High Tide backup…';
+
+        // 3. Fetch live current/24h forecast rain (3s timeout + cached web/data/rain.json fallback)
+        const storm = await fetchStormForecast({
+          lat: studyCentre.lat,
+          lon: studyCentre.lon,
+          minStormMm: loadedAreaConfig?.liveStormMinMm ?? 15,
+          timeoutMs: 3000,
+        });
+
+        currentRainfallMm = storm.rainfallMm;
+        const slider = document.getElementById('rain-slider');
+        const sliderVal = document.getElementById('rain-slider-val');
+        if (slider) slider.value = Math.min(500, currentRainfallMm);
+        if (sliderVal) sliderVal.textContent = `${currentRainfallMm} mm`;
+
+        // 4. Run Priority-Flood worker with storm depth + Okkiyam Madavu High Tide tailwater offset
+        const res = await updateRainfall({
+          rainfallMm: currentRainfallMm,
+          runoffCoeff,
+          ...activeTailwaterOpts(),
+          onStatsUpdate: updateStatsBadge,
+        });
+
+        // 5. Compute & draw green Safe Route (Google Routes API 3s timeout -> OSM GeoJSON fallback)
+        if (pitchStatus) pitchStatus.textContent = 'Computing flood-avoiding Safe Route…';
+        const route = await computeSafeRoute({
+          depth: res.depth,
+          monsoonSpeedKmh: loadedAreaConfig?.monsoonSpeedKmh ?? 25,
+          timeoutMs: 3000,
+        });
+
+        renderSafeRoute(viewer, route.coords);
+        flyToSafeRoute(viewer, route.coords);
+        showRouteBadge(route);
+
+        const tailM = loadedAreaConfig?.highTideTailwaterM ?? 2.0;
+        if (pitchStatus) {
+          pitchStatus.textContent = `${storm.label} · High Tide Lock (+${tailM.toFixed(1)} m)`;
+        }
+      } catch (e) {
+        console.warn('[Pitch CTA] Safe Route workflow failed:', e);
+        if (pitchStatus) pitchStatus.textContent = `Safe route error: ${e.message}`;
+      } finally {
+        btnCta.classList.remove('busy');
+        btnCta.disabled = false;
+      }
+    });
+  }
+
+  window.addEventListener('ui-mode-change', (e) => {
+    if (e.detail?.mode === 'explorer') {
+      drawRainChart(currentPresetKey, null);
+    }
+  });
 }

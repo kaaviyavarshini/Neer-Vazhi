@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/places.css" />
 </head>
-<body>
+<body class="pitch-mode">
 
   <!-- Cesium 3D Viewport -->
   <div id="cesiumContainer"></div>
@@ -37,6 +37,44 @@
   <a class="skip-link" href="#place-search">Skip to place search</a>
   <main>
   <div class="left-col">
+  <!-- Pitch Mode single-card primary flow (default ON) -->
+  <section id="pitch-card" class="pitch-card" aria-label="OMR Corridor Live Flood & Safe Route">
+    <div class="pitch-brand-row">
+      <div class="header-title" translate="no">Neer Vazhi <span lang="ta">நீர் வழி</span></div>
+      <a href="story.html" class="nav-story-link">Story view</a>
+    </div>
+    <h2 class="pitch-title">OMR Corridor — Live Flood &amp; Safe Route</h2>
+    <p id="pitch-status" class="pitch-status" aria-live="polite">Cyclone Michaung baseline · Okkiyam outlet open</p>
+
+    <div class="pitch-readout">
+      <span class="pitch-readout-label">Roads &gt;15&nbsp;cm submerged:</span>
+      <strong id="pitch-road-km" class="pitch-readout-val" aria-live="polite">0.0&nbsp;km</strong>
+    </div>
+    <div class="pitch-legend" aria-label="Flood depth colour key">
+      <span class="legend-item"><span class="legend-swatch" style="background:#ffeb3b;"></span>15–30&nbsp;cm</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#ff9800;"></span>30–60&nbsp;cm</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#f44336;"></span>&gt;60&nbsp;cm</span>
+    </div>
+
+    <button id="btn-pitch-cta" class="pitch-cta" type="button">Live Storm + High Tide &rarr; Safe Route</button>
+
+    <div id="pitch-route-badge" class="pitch-route-badge" hidden aria-live="polite">
+      <span id="pitch-route-summary" class="pitch-route-summary"></span>
+      <span id="pitch-route-meta" class="pitch-route-meta"></span>
+    </div>
+
+    <label class="pitch-toggle" for="pitch-tide-lock">
+      <input type="checkbox" id="pitch-tide-lock" />
+      <span class="pitch-toggle-text">High Tide Lock (Okkiyam Madavu)</span>
+      <span class="pitch-switch" aria-hidden="true"></span>
+    </label>
+
+    <div class="pitch-foot">
+      <button id="btn-pitch-advanced" class="pitch-adv-link" type="button">Advanced Controls &rsaquo;</button>
+      <p class="disclaimer">Visualisation, not an engineering flood model.</p>
+    </div>
+  </section>
+
   <header class="header-overlay">
     <div class="header-top-row">
       <h1 class="header-title" translate="no">Neer Vazhi <span lang="ta">நீர் வழி</span></h1>
@@ -124,17 +162,30 @@
   </aside>
   </div>
 
-  <!-- Layers (top right) -->
-  <section class="layers-panel" aria-labelledby="layers-title">
-    <h2 id="layers-title" class="panel-label">Layers</h2>
-    <button id="btn-radar" class="layer-btn" type="button" aria-pressed="false">Rain radar</button>
-    <button id="btn-collects" class="layer-btn active" type="button" aria-pressed="true" title="Modelled surface water (W)">Flood water</button>
-    <button id="btn-roads" class="layer-btn active" type="button" aria-pressed="true" title="Modelled flooded roads (P)">Flooded roads</button>
-    <button id="btn-places" class="layer-btn active" type="button" aria-pressed="true">Place signs</button>
-    <button id="btn-validate" class="layer-btn" type="button" aria-pressed="false" title="Known waterlogging spots and the model score">Known spots</button>
-    <button id="btn-streetview" class="layer-btn" type="button" aria-pressed="false">Street View</button>
-    <button id="status-btn" class="status-btn" type="button" aria-expanded="false" aria-controls="status-panel"><span id="status-summary" aria-live="polite">Checking…</span></button>
-  </section>
+  <!-- Top-right dock: Mode toggle pill + Advanced Controls drawer / Layers -->
+  <div class="right-dock">
+    <div id="ui-mode-pill" class="mode-pill" role="group" aria-label="Interface mode">
+      <button id="btn-mode-pitch" class="mode-pill-btn active" type="button" aria-pressed="true">Pitch Mode</button>
+      <button id="btn-mode-explorer" class="mode-pill-btn" type="button" aria-pressed="false">Explorer Mode</button>
+    </div>
+
+    <button id="btn-advanced-drawer" class="advanced-drawer-btn" type="button" aria-expanded="false" aria-controls="explorer-layers">
+      <span>Advanced Controls</span>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+
+    <section id="explorer-layers" class="layers-panel" aria-labelledby="layers-title">
+      <h2 id="layers-title" class="panel-label">Layers</h2>
+      <button id="btn-radar" class="layer-btn" type="button" aria-pressed="false">Rain radar</button>
+      <button id="btn-collects" class="layer-btn active" type="button" aria-pressed="true" title="Modelled surface water (W)">Flood water</button>
+      <button id="btn-roads" class="layer-btn active" type="button" aria-pressed="true" title="Modelled flooded roads (P)">Flooded roads</button>
+      <button id="btn-places" class="layer-btn active" type="button" aria-pressed="true">Place signs</button>
+      <button id="btn-validate" class="layer-btn" type="button" aria-pressed="false" title="Known waterlogging spots and the model score">Known spots</button>
+      <button id="btn-streetview" class="layer-btn" type="button" aria-pressed="false">Street View</button>
+      <button id="btn-perf-mode" class="layer-btn" type="button" aria-pressed="false" title="Pause animated rain drops and lower 3D tile detail while keeping water and roads crisp">Performance mode</button>
+      <button id="status-btn" class="status-btn" type="button" aria-expanded="false" aria-controls="status-panel"><span id="status-summary" aria-live="polite">Checking…</span></button>
+    </section>
+  </div>
 
   <!-- Radar timeline + intensity legend -->
   <section id="radar-bar" class="radar-bar" aria-label="Live rain radar" hidden>

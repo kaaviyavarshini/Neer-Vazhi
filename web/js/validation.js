@@ -99,6 +99,7 @@ export function refreshValidation() {
     `<div class="vc-line">Wet area: <b>${s.wetPct.toFixed(1)}%</b> of the box</div>${err}${zl}` +
     `<div class="vc-note">Hit = more than 15 cm within one cell (30 m) of the spot. Point locations are approximate.</div>`
   );
+  if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
 }
 
 /** Toggles rings and score card. Returns the new visibility. */
@@ -108,6 +109,7 @@ export function toggleValidation(show = !visible) {
   const el = document.getElementById('validation-card');
   if (el) el.hidden = !visible && !el.classList.contains('error');
   if (visible) refreshValidation();
+  if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
   return visible;
 }
 

@@ -29,6 +29,7 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 | `web/data/labels.json` | #2 | 85 locality labels |
 | `web/data/marsh.json` | #2 | 17 wetland polygons (`natural=wetland`) |
 | `web/data/rain.json` | #3 | Two real rain events |
+| `web/data/safe-route.geojson` | #2, #7 | Pre-computed OSM direct vs. flood-avoiding routes (Sholinganallur → Tidel Park), built by `scripts/build_safe_route.mjs` |
 | `web/data/area.json` | `config/area.json` | Copy made by `scripts/write_config.py` |
 
 ---
@@ -43,6 +44,7 @@ Dates are `YYYY-MM-DD`. "Re-fetched" means the file was downloaded again and com
 | **Google Street View** (Maps JavaScript API, added 2026-11-28) | `https://maps.googleapis.com/maps/api/js` (needs `GOOGLE_MAPS_KEY`) | Google Maps Platform terms; billed | Panorama side panel only. Google's logo and credits must stay visible. **No model input may come from it.** |
 | **Open-Meteo forecast API** (added 2026-11-28) | `https://api.open-meteo.com/v1/forecast` | CC BY 4.0; free API for non-commercial use | Current precipitation and 3-hour rain chance at the pins and tapped spots. A weather-model estimate, not a rain gauge. **Display only, never a model input.** |
 | **Google Geocoding** (Maps JavaScript API, added 2026-11-28) | `https://maps.googleapis.com/maps/api/js` | Google Maps Platform terms; billed | Names a tapped road; if refused, the OSM data is used. **Not stored, never a model input.** |
+| **Google Routes API** (added 2026-12-28) | `https://routes.googleapis.com/directions/v2:computeRoutes` (needs `GOOGLE_MAPS_KEY`) | Google Maps Platform terms; billed | Optional live Safe Route computation (3 s timeout); falls back to OSM-derived `web/data/safe-route.geojson`. **Not stored, never a model input.** |
 | CesiumJS 1.117, Three.js r160, Oswald and Fira Code fonts | jsDelivr / Google Fonts CDNs | Apache-2.0 / MIT / SIL OFL | Code and fonts, not data. |
 
 ---

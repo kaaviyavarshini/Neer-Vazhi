@@ -87,15 +87,20 @@ export function initConnections(viewer) {
   const btn = $('status-btn'), panel = $('status-panel');
   let askedGoogle = false;
   const tiles = viewer.imageryLayers.length === 0 && !viewer.scene.globe?.show;
-  set('tiles', tiles ? 'ok' : 'bad', tiles ? 'Streaming the 3D city.'
-    : 'Not loading, so flat satellite photos are shown. Enable billing and “Map Tiles API”, then reload.');
+  set('tiles', tiles ? 'ok' : 'checking', tiles ? 'Streaming the 3D city.'
+    : 'Loading 3D city in background (satellite mode active)\u2026');
+  window.addEventListener('tiles-status', (e) => set('tiles', e.detail.state, e.detail.detail));
   window.addEventListener('rain-status', (e) => set('rain', e.detail.state, e.detail.detail));
   window.addEventListener('google-problem', (e) => set('maps', 'bad', `${e.detail.code}. ${e.detail.fix}`));
 
   const setOpen = (open) => {
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
-    if (open && !askedGoogle) { askedGoogle = true; checkGoogle(); }
+    if (open && !askedGoogle) {
+      askedGoogle = true;
+      checkRadar();
+      checkGoogle();
+    }
   };
   btn.addEventListener('click', () => setOpen(panel.hidden));
   $('status-close').addEventListener('click', () => { setOpen(false); btn.focus(); });
@@ -106,6 +111,4 @@ export function initConnections(viewer) {
     window.dispatchEvent(new CustomEvent('recheck-connections'));
   });
   render();
-  checkRadar();
-  setInterval(checkRadar, 5 * 60000);
 }

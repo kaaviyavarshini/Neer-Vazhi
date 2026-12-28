@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start -p 8765",
     "test": "node web/test/pooling.test.mjs",
+    "test:smoke": "node web/test/smoke-headless.mjs",
+    "test:perf": "node web/test/perf-headless.mjs",
     "config": "python scripts/make_config.py",
     "build:grid": "python scripts/build_grid.py"
   },

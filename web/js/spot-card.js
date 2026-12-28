@@ -20,6 +20,7 @@ export function initSpotCard(viewer) {
     document.body.classList.remove('card-open');
     if (probe) viewer.entities.remove(probe);
     probe = null;
+    if (!viewer.isDestroyed()) viewer.scene.requestRender();
   }
 
   function mark({ lon, lat }) {
@@ -32,6 +33,7 @@ export function initSpotCard(viewer) {
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
       },
     });
+    if (!viewer.isDestroyed()) viewer.scene.requestRender();
   }
 
   async function open(detail) {

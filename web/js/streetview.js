@@ -14,7 +14,7 @@ const ENABLE_HINT = 'Check that billing and “Maps JavaScript API” are enable
 /** Compass heading in degrees from one { lat, lon } to another (short distances). */
 const heading = (from, to) => (Math.atan2((to.lon - from.lon) * Math.cos((from.lat * Math.PI) / 180), to.lat - from.lat) * 180) / Math.PI;
 
-export function initStreetView(viewer) {
+export function initStreetView(viewer, { openOnInit = false, initialSpot = null } = {}) {
   const btn = $('btn-streetview'), panel = $('sv-panel'), status = $('sv-status'), handle = $('sv-resize');
   let pano = null, request = 0;
   const isOpen = () => !panel.hidden;
@@ -88,4 +88,9 @@ export function initStreetView(viewer) {
     e.preventDefault();
     resize((sheet.matches ? panel.offsetHeight : panel.offsetWidth) + step);
   });
+
+  if (openOnInit) {
+    setOpen(true, initialSpot || undefined);
+    if (initialSpot) $('sv-close').focus();
+  }
 }

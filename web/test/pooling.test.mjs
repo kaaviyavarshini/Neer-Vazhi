@@ -5,7 +5,14 @@
  */
 
 import assert from 'node:assert/strict';
-import { MinHeap, priorityFlood, computeWaterDepth } from '../js/pooling-core.js';
+import {
+  MinHeap,
+  priorityFlood,
+  computeWaterDepth,
+  applyTailwaterBackwater,
+  createPoolingWorkspace,
+  preparePoolingWorkspace,
+} from '../js/pooling-core.js';
 
 console.log('--- Running pooling-core unit tests ---');
 
@@ -135,6 +142,83 @@ console.log('--- Running pooling-core unit tests ---');
   assert.equal(depth[1 * cols + 1], 0.0);
 
   console.log(`✓ Level-pool volume filling passed (Pit depth: ${depth[pitIdx].toFixed(2)} m)`);
+}
+
+// Test 4: High-tide tailwater backwater from outlet cells
+{
+  // 5x5 grid: outlet at (2,4) = 0.5m, connected low channel at (2,3)=0.8m & (2,2)=1.0m,
+  // separated by a 5.0m ridge at col 1 from an isolated 0.5m pocket at (2,0).
+  const cols = 5, rows = 5;
+  const H = new Float32Array(cols * rows).fill(5.0);
+  H[2 * cols + 4] = 0.5; // outlet
+  H[2 * cols + 3] = 0.8; // connected channel
+  H[2 * cols + 2] = 1.0; // connected upstream low ground
+  H[2 * cols + 0] = 0.5; // isolated behind 5.0m ridge at (2,1)
+
+  const zeroDepth = new Float32Array(cols * rows);
+  const unchanged = applyTailwaterBackwater(H, zeroDepth, cols, rows, [2 * cols + 4], 0);
+  assert.equal(unchanged[2 * cols + 3], 0, 'Zero tailwater offset leaves depth unchanged');
+
+  // +2.0m tailwater -> tailLevel = 0.5 + 2.0 = 2.5m
+  const backed = applyTailwaterBackwater(H, zeroDepth, cols, rows, [2 * cols + 4], 2.0);
+  assert.ok(Math.abs(backed[2 * cols + 4] - 2.0) < 1e-5, 'Outlet cell backs up by 2.0 m');
+  assert.ok(Math.abs(backed[2 * cols + 3] - 1.7) < 1e-5, 'Connected 0.8m cell backs up to 1.7 m');
+  assert.ok(Math.abs(backed[2 * cols + 2] - 1.5) < 1e-5, 'Connected 1.0m cell backs up to 1.5 m');
+  assert.equal(backed[2 * cols + 0], 0, 'Isolated cell behind 5.0m ridge stays dry');
+  console.log('✓ High-tide tailwater backwater & ridge isolation passed');
+}
+
+// Test 5: Pre-allocated workspace & in-place outDepth reuse across rainfall/tide updates
+{
+  const cols = 7;
+  const rows = 7;
+  const H = new Float32Array(cols * rows).fill(10.0);
+  for (let r = 1; r <= 5; r++) {
+    for (let c = 1; c <= 5; c++) H[r * cols + c] = 6.0;
+  }
+  H[3 * cols + 3] = 2.0; // primary pit
+  H[1 * cols + 1] = 4.5; // secondary pocket
+  H[3 * cols + 6] = 5.5; // boundary outlet
+
+  const ws = createPoolingWorkspace(cols, rows);
+  preparePoolingWorkspace(ws, H, cols, rows);
+  const outDepth = new Float32Array(cols * rows);
+  const origBuffer = outDepth.buffer;
+
+  for (const [mm, tide] of [[0, 0], [80, 0], [200, 0], [441, 0], [200, 2.0]]) {
+    const res = computeWaterDepth({
+      workspace: ws,
+      outDepth,
+      cols,
+      rows,
+      cellSizeM: 10,
+      rainfallMm: mm,
+      runoffCoeff: 1.0,
+      outletCells: [3 * cols + 6],
+      tailwaterOffsetM: tide,
+    });
+    assert.equal(res, outDepth, 'computeWaterDepth mutates outDepth in-place');
+    assert.equal(res.buffer, origBuffer, 'outDepth ArrayBuffer identity is preserved');
+
+    const ref = computeWaterDepth({
+      heights: H,
+      cols,
+      rows,
+      cellSizeM: 10,
+      rainfallMm: mm,
+      runoffCoeff: 1.0,
+      outletCells: [3 * cols + 6],
+      tailwaterOffsetM: tide,
+    });
+
+    let maxDiff = 0;
+    for (let i = 0; i < res.length; i++) {
+      const diff = Math.abs(res[i] - ref[i]);
+      if (diff > maxDiff) maxDiff = diff;
+    }
+    assert.ok(maxDiff < 1e-4, `Workspace parity failed at ${mm} mm / ${tide} m tide (maxDiff=${maxDiff})`);
+  }
+  console.log('✓ Pre-allocated workspace & in-place outDepth reuse passed');
 }
 
 console.log('All pooling-core tests passed successfully!\n');

@@ -35,7 +35,7 @@ const loadImage = (url) => new Promise((resolve, reject) => {
   img.src = url;
 });
 
-export function initRadar(viewer) {
+export function initRadar(viewer, { autoOpen = false } = {}) {
   const btn = $('btn-radar'), bar = $('radar-bar'), slider = $('radar-slider');
   const play = $('radar-play'), status = $('radar-status');
   const tile = tileFor(CENTRE.lon, CENTRE.lat);
@@ -44,6 +44,7 @@ export function initRadar(viewer) {
   const clear = () => {
     if (entity) viewer.entities.remove(entity);
     entity = null;
+    if (!viewer.isDestroyed()) viewer.scene.requestRender();
   };
 
   const show = (i) => {
@@ -64,6 +65,7 @@ export function initRadar(viewer) {
         }),
       },
     });
+    if (!viewer.isDestroyed()) viewer.scene.requestRender();
   };
 
   const stop = () => {
@@ -99,7 +101,7 @@ export function initRadar(viewer) {
     }
   }
 
-  btn.addEventListener('click', () => {
+  const toggleRadar = () => {
     const on = btn.classList.toggle('active');
     bar.hidden = !on;
     document.body.classList.toggle('radar-open', on);
@@ -108,7 +110,9 @@ export function initRadar(viewer) {
       clear();
     } else if (!frames.length || Date.now() - fetchedAt > 600000) load(); // cache 10 min
     else show(frames.length - 1);
-  });
+  };
+
+  btn.addEventListener('click', toggleRadar);
   slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
   play.addEventListener('click', () => {
     if (timer) return stop();
@@ -117,4 +121,6 @@ export function initRadar(viewer) {
     play.setAttribute('aria-label', 'Pause radar loop');
     timer = setInterval(() => show((Number(slider.value) + 1) % frames.length), 700);
   });
+
+  if (autoOpen) toggleRadar();
 }

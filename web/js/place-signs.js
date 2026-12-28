@@ -33,7 +33,10 @@ export function signBoard({ kind, label, sub, ta }, large = false) {
 export async function initPlaceSigns(viewer) {
   const layer = document.getElementById('place-signs'), toggle = document.getElementById('btn-places');
   // Attached before any await, so a shared link can switch the signs off.
-  toggle.addEventListener('click', () => { layer.hidden = !toggle.classList.toggle('active'); });
+  toggle.addEventListener('click', () => {
+    layer.hidden = !toggle.classList.toggle('active');
+    if (!layer.hidden && !viewer.isDestroyed()) viewer.scene.requestRender();
+  });
   layer.hidden = !toggle.classList.contains('active');
   let pins = [];
   try {
@@ -100,4 +103,5 @@ export async function initPlaceSigns(viewer) {
   window.addEventListener('recheck-connections', refresh);
   setInterval(refresh, REFRESH_MS);
   refresh();
+  if (!viewer.isDestroyed()) viewer.scene.requestRender();
 }

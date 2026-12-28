@@ -55,27 +55,43 @@ def deg_per_metre(lat_deg):
     m_per_deg_lon = 111412.84 * math.cos(lat_rad) - 93.5 * math.cos(3 * lat_rad)
     return 1.0 / m_per_deg_lat, 1.0 / m_per_deg_lon
 
+def compact_num(v, ndigits):
+    r = round(float(v), ndigits)
+    if r == 0:
+        return 0
+    return int(r) if r == int(r) else r
+
+def round_pt(pt):
+    return [compact_num(pt[0], 5), compact_num(pt[1], 5)]
+
 def densify_segment(p1, p2, max_len_deg):
     x1, y1 = p1
     x2, y2 = p2
     dist = math.hypot(x2 - x1, y2 - y1)
+    rp1 = round_pt(p1)
+    rp2 = round_pt(p2)
     if dist <= max_len_deg or dist == 0:
-        return [p1, p2]
+        return [rp1] if rp1 == rp2 else [rp1, rp2]
     num_sub = math.ceil(dist / max_len_deg)
-    points = [p1]
+    points = [rp1]
     for i in range(1, num_sub):
         t = i / num_sub
-        points.append([round(x1 + t * (x2 - x1), 6), round(y1 + t * (y2 - y1), 6)])
-    points.append(p2)
+        pt = [compact_num(x1 + t * (x2 - x1), 5), compact_num(y1 + t * (y2 - y1), 5)]
+        if pt != points[-1]:
+            points.append(pt)
+    if rp2 != points[-1]:
+        points.append(rp2)
     return points
 
 def densify_linestring(coords, max_len_deg):
     if len(coords) < 2:
-        return coords
-    out = [coords[0]]
+        return [round_pt(c) for c in coords]
+    out = [round_pt(coords[0])]
     for i in range(len(coords) - 1):
         seg = densify_segment(coords[i], coords[i+1], max_len_deg)
-        out.extend(seg[1:])
+        for pt in seg[1:]:
+            if pt != out[-1]:
+                out.append(pt)
     return out
 
 def clip_segment_to_box(p1, p2, west, south, east, north):
@@ -105,7 +121,7 @@ def clip_segment_to_box(p1, p2, west, south, east, north):
 
     while True:
         if not (code1 | code2):
-            return [round(x1, 6), round(y1, 6)], [round(x2, 6), round(y2, 6)]
+            return [compact_num(x1, 5), compact_num(y1, 5)], [compact_num(x2, 5), compact_num(y2, 5)]
         elif code1 & code2:
             return None
         else:
@@ -227,23 +243,20 @@ def main():
     min_h = float(np.min(sample_filtered))
     max_h = float(np.max(sample_filtered))
 
-    heights = [round(float(h), 2) for h in sample_filtered.ravel()]
-    heights_raw = [round(float(h), 2) for h in sample_raw.ravel()]
+    # Round elevation to 2 decimal places (cm precision); strip unused heightsRaw/rowOrder/datum
+    heights = [compact_num(h, 2) for h in sample_filtered.ravel()]
 
     grid_obj = {
-        "west": west,
-        "south": south,
-        "east": east,
-        "north": north,
+        "west": compact_num(west, 5),
+        "south": compact_num(south, 5),
+        "east": compact_num(east, 5),
+        "north": compact_num(north, 5),
         "cols": cols,
         "rows": rows,
         "cellSizeM": cell_size_m,
-        "rowOrder": "north-to-south",
         "heights": heights,
-        "heightsRaw": heights_raw,
-        "min": round(min_h, 2),
-        "max": round(max_h, 2),
-        "datum": "EGM2008_orthometric",
+        "min": compact_num(min_h, 2),
+        "max": compact_num(max_h, 2),
     }
 
     with open(GRID_JSON, "w", encoding="utf-8") as f:
@@ -251,7 +264,7 @@ def main():
     grid_size_mb = GRID_JSON.stat().st_size / (1024 * 1024)
     print(f"\nSaved {GRID_JSON.name} ({grid_size_mb:.2f} MB)")
 
-    # 4. Clip roads and densify
+    # 4. Clip roads and densify (5-decimal coords, strip unused id and empty name)
     max_seg_deg = min(d_lat, d_lon)
     roads_list = []
     marsh_features = []
@@ -260,7 +273,6 @@ def main():
         with open(RAW_ROADS_GEOJSON, "r", encoding="utf-8") as f:
             roads_geo = json.load(f)
 
-        road_id = 1
         for feat in roads_geo.get("features", []):
             props = feat.get("properties", {})
             geom = feat.get("geometry", {})
@@ -268,7 +280,12 @@ def main():
             coords = geom.get("coordinates", [])
 
             if props.get("natural") == "wetland" or geom_type == "Polygon":
-                marsh_features.append(feat)
+                if geom_type == "Polygon" and coords:
+                    rounded_rings = [[round_pt(pt) for pt in ring] for ring in coords]
+                    marsh_features.append({
+                        "type": "Feature",
+                        "geometry": {"type": "Polygon", "coordinates": rounded_rings},
+                    })
                 continue
 
             if geom_type == "LineString" and "highway" in props:
@@ -283,13 +300,16 @@ def main():
                 for line in sub_lines:
                     if len(line) >= 2:
                         densified = densify_linestring(line, max_seg_deg)
-                        roads_list.append({
-                            "id": road_id,
-                            "name": props.get("name", ""),
+                        if len(densified) < 2:
+                            continue
+                        rec = {
                             "highway": h_type or "residential",
                             "coords": densified,
-                        })
-                        road_id += 1
+                        }
+                        name = props.get("name")
+                        if name:
+                            rec["name"] = name
+                        roads_list.append(rec)
 
     with open(ROADS_JSON, "w", encoding="utf-8") as f:
         json.dump(roads_list, f, separators=(",", ":"))

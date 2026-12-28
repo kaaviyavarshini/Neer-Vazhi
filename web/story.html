@@ -280,7 +280,7 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.shadowMap.enabled = true;
     // Scene geometry is static: render the shadow map on demand (see needsUpdate calls) instead of every frame.
     renderer.shadowMap.autoUpdate = false;
@@ -797,7 +797,11 @@
         worker.onmessage = (e) => {
           workerDone = true;
           if (e.data.status === 'ok') {
-            layers.water = createWaterLayer(e.data.depth); applyLayer('water');
+            const depth = e.data.depth || (e.data.buffer ? new Float32Array(e.data.buffer) : null);
+            if (depth) {
+              layers.water = createWaterLayer(depth);
+              applyLayer('water');
+            }
             dismissLoader();
           } else {
             showFailure(`Water-pooling worker returned an error: ${e.data.error || e.data.status}`);

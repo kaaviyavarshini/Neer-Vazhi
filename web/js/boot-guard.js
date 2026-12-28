@@ -65,11 +65,19 @@
     if (window.console) console.error('[boot-guard] ' + msg);
   }
 
+  function is3DTilesError(text) {
+    return /tile\.googleapis\.com|3dtiles|Cesium3DTileset|createGooglePhotorealistic3DTileset|\.(?:glb|b3dm)(?:\?|$)/i.test(String(text || ''));
+  }
+
   // Resource load failures don't bubble, so listen in the capture phase.
   window.addEventListener('error', function (e) {
     var t = e.target;
     if (t && t !== window && t.tagName) {
       var url = t.src || t.href || '';
+      if (is3DTilesError(url)) {
+        if (window.console) console.warn('[boot-guard] Ignoring non-fatal 3D tiles resource error:', url);
+        return;
+      }
       if (t.tagName === 'SCRIPT' ||
           (t.tagName === 'LINK' && /stylesheet/i.test(t.rel) && !/fonts\.(googleapis|gstatic)\.com/.test(url))) {
         if (url) {
@@ -85,13 +93,23 @@
     }
     var m = e.message || '';
     if (/ResizeObserver loop/.test(m)) return; // harmless browser noise
+    if (is3DTilesError(m) || is3DTilesError(e.filename)) {
+      if (window.console) console.warn('[boot-guard] Ignoring non-fatal 3D tiles error:', m);
+      return;
+    }
     var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
     report((m || 'Unknown script error') + where);
   }, true);
 
   window.addEventListener('unhandledrejection', function (e) {
     var r = e.reason;
-    report('Unhandled error: ' + (r && r.message ? r.message : r));
+    var text = r && r.message ? r.message : String(r || '');
+    var url = r && r.url ? r.url : '';
+    if (is3DTilesError(text) || is3DTilesError(url)) {
+      if (window.console) console.warn('[boot-guard] Ignoring non-fatal 3D tiles rejection:', text);
+      return;
+    }
+    report('Unhandled error: ' + text);
   });
 
   window.__bootFail = report;

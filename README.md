@@ -230,6 +230,7 @@ Neer-Vazhi/
 │   ├── fetch_rain.py           # Open-Meteo archive -> web/data/rain.json
 │   ├── fetch_places.py         # Overpass -> web/data/places.json
 │   ├── build_grid.py           # DEM + OSM -> web/data/{grid,roads,labels,marsh}.json
+│   ├── build_safe_route.mjs    # OSM roads + places -> web/data/safe-route.geojson (fallback safe route)
 │   ├── build_validation.py     # data/validation/*.kml -> web/data/validation.json
 │   ├── build_validation_zones.py # GCC flood-zone KML -> web/data/validation_zones.json
 │   ├── score_presets.mjs       # Runs static model vs GCC validation -> docs/scores.md
@@ -241,9 +242,9 @@ Neer-Vazhi/
 │   ├── story.html              # Keyless Three.js stylised 3D view
 │   ├── index.html              # Legacy entry page (unlinked)
 │   ├── css/                    # style.css, places.css
-│   ├── data/                   # Served JSON files (area, grid, roads, labels, marsh, places, rain, validation*)
+│   ├── data/                   # Served JSON files (area, grid, roads, labels, marsh, places, rain, safe-route, validation*)
 │   ├── js/                     # ES modules (main, viewer, terrain, rain, pooling*, flow*, road-burn,
-│   │                           #   roads, validation*, shell, search, radar, streetview, place-signs,
+│   │                           #   roads, safe-route, validation*, shell, search, radar, streetview, place-signs,
 │   │                           #   spot-card, road-name, live-rain, connections, google-maps, geo, boot-guard)
 │   └── test/                   # pooling.test.mjs, flow.test.mjs, interactive HTML test pages
 ├── server.js                   # Zero-dependency Node.js dev server for web/ (no-cache, port fallback)

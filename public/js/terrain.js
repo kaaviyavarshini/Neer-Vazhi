@@ -23,6 +23,7 @@ export let grid = null;      // set by initTerrain(); shared with other modules
 let viewer = null, prim = null, outline = null;
 let baseHeight = 0, minH = 0, enu = null;
 let exag = 0, anim = 0, ready = null, localPos = null;
+const reqRender = () => { if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender(); };
 
 export async function initTerrain(v) {
   viewer = v;
@@ -137,6 +138,7 @@ export function setExaggeration(x) {
   const m = Cesium.Matrix4.multiplyByScale(enu, new Cesium.Cartesian3(1, 1, Math.max(exag, 1e-3)), new Cesium.Matrix4());
   prim.modelMatrix = m;
   outline.modelMatrix = m;
+  reqRender();
 }
 
 export function tweenExaggeration(to, durationMs = ANIM_MS) {
@@ -187,12 +189,16 @@ export const getExaggeration = () => exag;
 export async function show() {
   await prepare();
   prim.show = outline.show = true;
+  reqRender();
   tween(TARGET_EXAG);
 }
 
 export function hide() {
   if (!prim) return;
-  tween(0, () => { prim.show = outline.show = false; });
+  tween(0, () => {
+    prim.show = outline.show = false;
+    reqRender();
+  });
 }
 
 export const isVisible = () => !!prim && prim.show;
